@@ -1,0 +1,104 @@
+name: th — situs 1th–9th.my.id dan rebuy.my.id
+
+# Master AXTO Final Gabungan v2, Phase 1.3 (20 Dec 2026): the ten th websites live in THIS repository and in THIS repository's own
+# Cloudflare account (the CLOUDFLARE_* secrets of this repository only; never another repository's secrets).
+# They are built by ops/cabang/bangun.mjs exactly as they were in the axto repository: moved as they are, nothing redesigned.
+# Run it by hand. mode "audit" only reads the Cloudflare account (changes nothing). mode "deploy" builds the sites, publishes every
+# Pages project and points each zone at it (ops/statis/pages.mjs domain).
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'audit = read the Cloudflare account only; deploy = publish the sites and point the domains'
+        type: choice
+        options: [audit, deploy]
+        default: audit
+
+permissions:
+  contents: read
+
+concurrency:
+  group: th
+  cancel-in-progress: false
+
+jobs:
+  th:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Secret names present (never the values)
+        run: |
+          ok=1
+          for n in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_KEY CLOUDFLARE_EMAIL; do
+            if [ -n "${!n}" ]; then echo "ada: $n"; else echo "::error::secret $n belum ada di repository th"; ok=0; fi
+          done
+          [ "$ok" = 1 ]
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Audit of the Cloudflare account (read only)
+        run: node ops/th/audit.mjs
+      - name: Build tools
+        if: inputs.mode == 'deploy'
+        run: npm install --prefix worker --no-audit --no-fund
+      - name: Build the websites
+        if: inputs.mode == 'deploy'
+        run: node ops/cabang/bangun.mjs dist-cabang
+      - name: Pages projects and publish
+        if: inputs.mode == 'deploy'
+        run: |
+          gagal=0
+          while read -r d p; do
+            echo "::group::$d → $p"
+            # the sitemap carries today's date: left out of the fingerprint, so an unchanged site is not published again
+            h=$(cd "dist-cabang/$d" && find . -type f ! -name sitemap.xml -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+            export PAGES_PROYEK="$p" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/,/robots.txt,/sitemap.xml
+            siap=0
+            for i in 1 2 3; do node ops/statis/pages.mjs proyek && { siap=1; break; }; sleep 20; done
+            if [ "$siap" != 1 ]; then echo "::error::$d: proyek Pages tidak bisa dibuat"; gagal=1; echo "::endgroup::"; continue; fi
+            sama=$(GITHUB_OUTPUT= node ops/statis/pages.mjs sama "$h" | tail -n 1)
+            echo "$sama"
+            if ! printf '%s' "$sama" | grep -q 'sama, deploy dilewati'; then
+              ok=0
+              for i in 1 2 3; do
+                npx --yes wrangler@4.156.1 pages deploy "dist-cabang/$d" --project-name "$p" --branch main --commit-dirty=true --no-bundle \
+                  --commit-message "statis:$h" && { ok=1; break; }
+                sleep 15
+              done
+              [ "$ok" = 1 ] || { echo "::error::$d tidak terbit"; gagal=1; }
+            fi
+            node ops/statis/pages.mjs cek || echo "::warning::$d belum melayani di pages.dev (dicek lagi sebelum domain dipindah)"
+            echo "::endgroup::"
+          done < <(node ops/cabang/bangun.mjs --daftar)
+          exit $gagal
+      - name: Domains
+        if: inputs.mode == 'deploy'
+        run: |
+          mkdir -p log-domain
+          pids=()
+          while read -r d p; do
+            ( export PAGES_PROYEK="$p" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/
+              for i in 1 2 3; do node ops/statis/pages.mjs domain && exit 0; echo "→ percobaan $i belum berhasil, ulang 60 dtk lagi"; sleep 60; done
+              exit 1 ) > "log-domain/$d.log" 2>&1 &
+            pids+=("$!:$d")
+            sleep 3
+          done < <(node ops/cabang/bangun.mjs --daftar)
+          gagal=0
+          for x in "${pids[@]}"; do
+            pid="${x%%:*}"; d="${x#*:}"
+            if wait "$pid"; then hasil=hidup; else hasil=GAGAL; gagal=1; fi
+            echo "::group::$d → $hasil"; cat "log-domain/$d.log"; echo "::endgroup::"
+          done
+          exit $gagal
+      - name: Live check
+        if: always() && inputs.mode == 'deploy'
+        run: |
+          for d in $(node ops/cabang/bangun.mjs --daftar | cut -d' ' -f1); do
+            printf '%-20s %s\n' "$d" "$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://$d/")"
+          done

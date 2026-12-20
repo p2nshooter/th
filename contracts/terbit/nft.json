@@ -1,0 +1,55 @@
+{
+  "kas": "0x28EF28D982acA563a1939d02ed66e3226B8a548C",
+  "galeri": {
+    "AXATELIER": "0xCc9B884C1988684D708f60f86e1462FD74df9a12",
+    "AXSALON": "0x7fD47f67DD799765dCB64B2d5145968d90B98ebe",
+    "AXHADITS": "0x415557451a30D5B7eafAAd341a911F71e1d9f42f",
+    "AXINSTRUMEN": "0x7c26b6cdE17cDd40d0086905B1c2443FE822F705"
+  },
+  "mitra": {
+    "1": "0xe0136CaAFBA101abAE1f0734f3cDe9d013e2777A",
+    "2": "0xfb3234aFA07BEa51C8deCa3d9AFd3feeC394a614",
+    "3": "0xCf572f915B8B6a7E86f2444c02BE0F5024E6710D",
+    "4": "0x99a90a0B926A77B15D9E13d8e3F5F2570367977e"
+  },
+  "aula": {},
+  "aulaLama": {
+    "catatan": "Dihentikan 17 Des 2026: nama dan warna aula sama di semua situs (melanggar „nama aula tidak pernah sama“). Tidak pernah dipakai situs dan tidak ada NFT yang terjual.",
+    "alamat": {
+      "nfts.my.id": "0x168f8CbE11946786B5915Ed3401bfb7Ac81c0546",
+      "1th.my.id": "0x56De2e3a94714D1afe95249E40d87B4B306Da8dc",
+      "2th.my.id": "0xF117f9B2e9A17ad35ecA70DaED6f220E6F6a639D",
+      "3th.my.id": "0x5a4BCdbAF60dd21876FF8752793b931Ad7dDE172",
+      "4th.my.id": "0x93f851f677Ff48694013c989a8e7Bc68323f0720",
+      "5th.my.id": "0xEbE1d3292D8d7524Fb959451Ef4d81b759DB99CE",
+      "6th.my.id": "0x9aeF47424fDf09450aef2253462794251666745d",
+      "7th.my.id": "0xcbAA4BA2cC80da2284b1e7a9EAdB048ce2E3b767",
+      "8th.my.id": "0xDd87a33eb4D5BBaC8A26Ad0c372A9c9A9251082c",
+      "9th.my.id": "0x40cA3c6D72B8653A4b06caD1C578967cd7c701a1"
+    },
+    "blok": {
+      "nfts.my.id": 71571292,
+      "1th.my.id": 71571315,
+      "2th.my.id": 71571343,
+      "3th.my.id": 71571366,
+      "4th.my.id": 71571389,
+      "5th.my.id": 71571391,
+      "6th.my.id": 71571414,
+      "7th.my.id": 71571437,
+      "8th.my.id": 71571465,
+      "9th.my.id": 71571488
+    }
+  },
+  "blok": {
+    "AxtoKasV3": 71565793,
+    "AXATELIER": 71565816,
+    "AXSALON": 71565840,
+    "AXHADITS": 71565864,
+    "AXINSTRUMEN": 71565887,
+    "Partner 1": 71565910,
+    "Partner 2": 71565934,
+    "Partner 3": 71571242,
+    "Partner 4": 71571264
+  },
+  "terbit": "2026-12-17T10:32:41.933Z"
+}

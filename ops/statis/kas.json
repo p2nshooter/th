@@ -1,0 +1,6 @@
+{
+  "_": "Buyback Cashier: the Kas contract on Base (null until it is deployed), the block it was deployed in, and the galleries it serves as { alamat, nama: [id, en], kunci? }; the hall marked kunci \"salon\" is the AXTO Salon contract, so every Salon work shows its contract and token number. The member portal reads this from katalog.json.",
+  "kas": null,
+  "blok": 0,
+  "galeri": []
+}

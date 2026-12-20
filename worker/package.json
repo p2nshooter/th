@@ -1,0 +1,8 @@
+{
+  "name": "th-alat",
+  "private": true,
+  "description": "Build tools of the th websites (icons)",
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}
