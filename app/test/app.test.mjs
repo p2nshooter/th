@@ -94,3 +94,27 @@ test('deploy plan: two deployers through the CREATE2 proxy, nine website address
   const src = fs.readFileSync(new URL('../public/terbit/terbit.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /eth_sendTransaction|eth_requestAccounts|privateKey|mnemonic|seed/i);
 });
+
+test('paintings: a number shows its hall painting with its own framing once painted, the old drawing until then', async () => {
+  const { gambarLukisan, kunciLukisan, potong } = await import('../src/inti.mjs');
+  const worker = (await import('../src/index.mjs')).default;
+  const s = situsDari('2th.my.id');
+  assert.equal(kunciLukisan(s, nomorAula(0, 5)), 'aula/2th.my.id/00');
+  assert.equal(kunciLukisan(s, nomorAula(37, 5)), 'aula/2th.my.id/37');
+  assert.equal(kunciLukisan(s, nomorMahakarya(7)), 'mahakarya/2th.my.id/007');
+  assert.deepEqual(potong(s, 42), potong(s, 42));
+  assert.notDeepEqual(potong(s, 42), potong(s, 43));
+  assert.deepEqual(potong(s, nomorMahakarya(1)), { z: 1, x: 50, y: 50 });
+  assert.match(gambarLukisan(s, 42, 'QUJD'), /data:image\/webp;base64,QUJD/);
+  const isi = new Uint8Array([1, 2, 3, 4]);
+  const KARYA = { get: async (k) => (k === 'aula/2th.my.id/00.webp' || k === 'aula/2th.my.id/00-k.webp' ? { arrayBuffer: async () => isi.buffer, body: isi } : null) };
+  const a = await worker.fetch(new Request('https://2th.my.id/gambar/5.svg'), { KARYA });
+  assert.match(await a.text(), /base64,AQIDBA==/);
+  const b = await worker.fetch(new Request(`https://2th.my.id/gambar/${nomorAula(1, 5)}.svg`), { KARYA });
+  assert.doesNotMatch(await b.text(), /base64/);
+  assert.equal((await worker.fetch(new Request('https://2th.my.id/karya/aula/2th.my.id/00-k.webp'), { KARYA })).headers.get('content-type'), 'image/webp');
+  const c = await worker.fetch(new Request('https://2th.my.id/karya/aula/2th.my.id/01-k.webp'), { KARYA });
+  assert.equal(c.status, 302);
+  assert.match(c.headers.get('location'), new RegExp(`/gambar/${nomorAula(1, 0)}\\.svg$`));
+  assert.equal((await worker.fetch(new Request('https://2th.my.id/karya/aula/3th.my.id/00-k.webp'), { KARYA })).status, 404);
+});

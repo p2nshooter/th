@@ -9,3 +9,8 @@ workers_dev = true
 [assets]
 directory = "public"
 binding = "ASSETS"
+
+# The paintings (ops/lukis/lukis.mjs): this repository's own R2 bucket, created by the painting and deploy workflows.
+[[r2_buckets]]
+binding = "KARYA"
+bucket_name = "th-karya"

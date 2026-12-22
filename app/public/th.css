@@ -42,3 +42,5 @@ dd{margin:0;overflow-wrap:anywhere}
 .tombol:disabled{opacity:.55;cursor:wait}
 .kaki{text-align:center;padding:2rem 1rem;opacity:.7;font-size:.85rem;border-top:1px solid color-mix(in srgb,var(--utama) 20%,transparent)}
 @media (max-width:760px){.rinci{grid-template-columns:1fr}.kartu.lebar{grid-template-columns:1fr}.kepala{position:static}}
+
+.lukis{display:block;aspect-ratio:1;overflow:hidden;background:var(--gelap)}.lukis img{display:block;width:100%;height:100%;object-fit:cover}

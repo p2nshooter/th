@@ -119,6 +119,37 @@ export function gambar(s, n) {
     + `</svg>`;
 }
 
+/** R2 key (without .webp) of the painting a number shows: its hall's painting, or its own Masterpiece painting */
+export function kunciLukisan(s, n) {
+  const l = letak(n);
+  if (!l) return null;
+  return l.mahakarya ? `mahakarya/${s.domain}/${String(l.ke).padStart(3, '0')}` : `aula/${s.domain}/${String(l.indeks).padStart(2, '0')}`;
+}
+
+/** the framing of a number inside its hall's painting: zoom 1.06–1.40 around a point, so every number shows its own
+ *  view of the painting. Masterpieces show their whole painting. Same number, same framing, every time. */
+export function potong(s, n) {
+  const l = letak(n);
+  if (!l || l.mahakarya) return { z: 1, x: 50, y: 50 };
+  const r = acak(benih(`${s.domain}#potong#${n}`));
+  return { z: Number((1.06 + r() * 0.34).toFixed(3)), x: Math.round(r() * 100), y: Math.round(r() * 100) };
+}
+
+/** the artwork of a number as SVG around its painting (base64 webp): its framing, and the site's frame by class */
+export function gambarLukisan(s, n, b64) {
+  const l = letak(n);
+  if (!l) return null;
+  const { z, x, y } = potong(s, n);
+  const w = 1000 * z;
+  const ox = (x * 10) * (1 - z);
+  const oy = (y * 10) * (1 - z);
+  const bingkai = l.mahakarya ? 30 : Math.max(6, (l.kelas + 1) * 3);
+  return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000" width="1000" height="1000">`
+    + `<image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" preserveAspectRatio="xMidYMid slice" href="data:image/webp;base64,${b64}" xlink:href="data:image/webp;base64,${b64}"/>`
+    + `<rect x="${bingkai / 2}" y="${bingkai / 2}" width="${1000 - bingkai}" height="${1000 - bingkai}" fill="none" stroke="${s.palet.utama}" stroke-width="${bingkai}"/>`
+    + `</svg>`;
+}
+
 /** ERC-721 metadata of one NFT (B.1 §4: name, serial, creator, description, category, image, issue facts, first price) */
 export function metadata(s, n, { kontrak = null } = {}) {
   const l = letak(n);
