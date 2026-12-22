@@ -13,7 +13,12 @@ contract KasTiruan {
         uint256 nomor;
     }
 
+    address public OWNER;
     Catatan[] public laporan;
+
+    constructor() {
+        OWNER = msg.sender;
+    }
     mapping(address => mapping(uint256 => uint8)) public urutan;
 
     function cetak(address galeri, address ke, uint256 nomor) external {
