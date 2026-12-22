@@ -5,6 +5,13 @@
 import os, sys, json, time, re, subprocess, gc, traceback, random
 T0 = time.time()
 def log(*a): print(f'[{int(time.time()-T0):5d}s]', *a, flush=True)
+import urllib.request
+try:
+    urllib.request.urlopen('https://huggingface.co/api/models/Qwen/Qwen2.5-7B-Instruct', timeout=20).read(64)
+except Exception as e:
+    # Kaggle gives a notebook internet only on an account whose phone number is verified (Settings > Phone verification)
+    log('NO INTERNET in this Kaggle session:', type(e).__name__, '- verify the phone number of this repository\'s Kaggle account, then run again')
+    sys.exit(3)
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'diffusers>=0.32', 'accelerate', 'bitsandbytes>=0.43', 'transformers>=4.45', 'peft'], check=False)
 import torch
 from pathlib import Path
