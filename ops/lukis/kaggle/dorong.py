@@ -4,10 +4,10 @@ import json, os, re, sys, tempfile, time
 from pathlib import Path
 code, out = sys.argv[1], sys.argv[2]
 m = re.search(r'KGAT_[A-Za-z0-9]+', os.environ.get('KAGGLE_API_TOKEN', ''))
-if m:
-    os.environ['KAGGLE_API_TOKEN'] = m.group(0)
-    os.environ.pop('KAGGLE_KEY', None)  # the access token wins over an older username + key pair
-elif not os.environ.get('KAGGLE_API_TOKEN'): os.environ.pop('KAGGLE_API_TOKEN', None)
+if os.environ.get('KAGGLE_USERNAME') and os.environ.get('KAGGLE_KEY'):
+    os.environ.pop('KAGGLE_API_TOKEN', None)  # owner, 22 Dec 2026: th's own account is set as username + key; that pair wins
+elif m: os.environ['KAGGLE_API_TOKEN'] = m.group(0)
+else: os.environ.pop('KAGGLE_API_TOKEN', None)
 from kaggle.api.kaggle_api_extended import KaggleApi
 api = KaggleApi(); api.authenticate(); user = api.get_config_value('username') or os.environ.get('KAGGLE_USERNAME', '')
 if not user: raise SystemExit('kaggle: no account (KAGGLE_USERNAME + KAGGLE_KEY or KAGGLE_API_TOKEN missing)')
