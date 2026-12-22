@@ -48,10 +48,12 @@ while True:
     if status in ('complete', 'error', 'cancelacknowledged'): break
 Path(out).mkdir(parents=True, exist_ok=True)
 api.kernels_output(ref, out, quiet=True)
-for f in Path(out).glob('*.log'):
+for f in Path(out).glob('*.log'):  # the notebook's own log: its last meaningful lines, so a failure can be read here
     try:
-        for line in json.loads(f.read_text())[-40:]:
-            t = line.get('data', '').rstrip()
-            if t: print('  |', t[:300])
-    except Exception: pass
+        baris = [x.get('data', '') for x in json.loads(f.read_text())]
+    except Exception:
+        baris = f.read_text(errors='replace').splitlines()
+    isi = [t.rstrip().split('\r')[-1] for t in ''.join(baris).split('\n')]
+    isi = [t for t in isi if t.strip() and 'NbConvertApp' not in t]
+    for t in isi[-(150 if status != 'complete' else 40):]: print('  |', t[:300])
 print(f'kaggle: finished with {status} after {int((time.time()-t0)/60)} min')
