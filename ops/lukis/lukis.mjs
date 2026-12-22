@@ -99,6 +99,10 @@ async function lukis(prompt, seed) {
 
 const SISTEM = 'You are the chief curator of a museum of one-of-one fine art. You design original paintings of the highest museum quality and write their wall texts with restraint and depth. You never name or imitate any artist, brand, character or real person, never depict sacred figures, never invent historical facts, and never ask for text, letters, logos, frames or signatures in an image.';
 
+/** the hall's look, put ahead of every brief so the works of one gallery read as one collection (as rubiy.de does) */
+const gayaAula = (d, g) => `${g === 'm' ? `A masterpiece of ${d.brand}` : `Gallery theme: ${d.galeri[g].tema}`}. Colour world: ${d.warna}.`;
+const kata = (t) => String(t ?? '').trim().split(/\s+/).filter(Boolean).length;
+
 /** ten designs for one gallery (or the Masterpieces) of one website: title, story in id/en, painting brief */
 async function rancang(d, g, dipakai) {
   const tema = g === 'm' ? `${d.mahakarya}: the summit works of this museum, drawing on all its galleries (${d.galeri.map((x) => x.tema).join('; ')}), grander and richer than any hall work` : `${d.galeri[g].nama} — theme: ${d.galeri[g].tema}`;
@@ -114,7 +118,7 @@ Return ONLY a JSON array of ten objects:
     let arr = [];
     try { arr = m ? JSON.parse(m[0]) : []; } catch { arr = []; }
     const lihat = new Set(dipakai.map((x) => x.toLowerCase()));
-    arr = arr.filter((x) => x?.title_en && x?.prompt && x?.story_en && x?.story_id && !lihat.has(String(x.title_en).toLowerCase()) && lihat.add(String(x.title_en).toLowerCase()));
+    arr = arr.filter((x) => x?.title_en && x?.prompt && x?.story_en && x?.story_id && kata(x.story_en) >= 55 && kata(x.story_id) >= 45 && !lihat.has(String(x.title_en).toLowerCase()) && lihat.add(String(x.title_en).toLowerCase()));
     if (arr.length >= 10) return arr.slice(0, 10);
   }
   throw new Error(`designs for ${d.domain} ${g} incomplete`);
@@ -184,7 +188,7 @@ async function utama() {
         for (const [i, n] of sisa.entries()) {
           if (jadi >= MAKS || habis) break;
           const w = desain[i % desain.length];
-          const gambar = await lukis(`${w.prompt} Museum-quality fine art painting, the whole canvas filled edge to edge with paint, visible brushwork and canvas texture, masterful composition, harmonious colour, no text, no letters, no signature, no watermark, no frame, no border.`, n % 2_147_483_647);
+          const gambar = await lukis(`${gayaAula(d, g)} ${w.prompt} Museum-quality fine art painting, the whole canvas filled edge to edge with paint, visible brushwork and canvas texture, masterful composition, harmonious colour, no text, no letters, no signature, no watermark, no frame, no border.`, n % 2_147_483_647);
           const s = muatSharp();
           const meta = await s(gambar).metadata();
           if (gambar.length < 30_000 || !meta.width) throw new Error(`empty image (${gambar.length} B)`);

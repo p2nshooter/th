@@ -56,7 +56,7 @@ for putar in range(3):
             o = llm.generate(**enc, max_new_tokens=650, do_sample=True, temperature=0.9, top_p=0.95, pad_token_id=tok.eos_token_id)
         for j, ids in zip(grup, o):
             d = json_dari(tok.decode(ids[enc['input_ids'].shape[1]:], skip_special_tokens=True))
-            if d and all(d.get(k) for k in ('title_en', 'title_id', 'story_en', 'story_id', 'prompt')) and d['title_en'].lower() not in {x.lower() for x in j['dipakai']}:
+            if d and all(d.get(k) for k in ('title_en', 'title_id', 'story_en', 'story_id', 'prompt')) and len(d['story_en'].split()) >= 55 and len(d['story_id'].split()) >= 45 and d['title_en'].lower() not in {x.lower() for x in j['dipakai']}:
                 desain[(j['domain'], j['n'])] = d
                 for k in JOBS:
                     if k['domain'] == j['domain'] and k['galeri'] == j['galeri']: k['dipakai'].append(d['title_en'])
