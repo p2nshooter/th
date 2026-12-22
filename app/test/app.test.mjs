@@ -108,7 +108,7 @@ test('paintings: only painted numbers are shown, each with its own painting and 
   const R2 = {
     [`katalog/2th.my.id.json`]: kat,
     [`karya/2th.my.id/${a}.webp`]: isi, [`karya/2th.my.id/${a}-k.webp`]: isi,
-    [`karya/2th.my.id/${a}.json`]: { judul_en: 'Dew on the Fern', judul_id: 'Embun di Pakis', narasi_en: 'A fern at dawn.', narasi_id: 'Pakis di kala fajar.' },
+    [`karya/2th.my.id/${a}.json`]: { judul_en: 'Dew on the Fern', judul_id: 'Embun di Pakis', narasi_en: 'A fern at dawn.', narasi_id: 'Pakis di kala fajar.', sifat: { gaya: 'watercolour on paper', palet: 'Sage, Pearl, Moss', suasana: 'Quiet, Fresh', era: 'Timeless morning', subjek: 'A fern holding dew' }, dilukis: '2026-12-22T10:00:00Z' },
   };
   const KARYA = { get: async (k) => (k in R2 ? { arrayBuffer: async () => R2[k].buffer, body: R2[k], json: async () => R2[k] } : null) };
   const svgA = await (await worker.fetch(new Request(`https://2th.my.id/gambar/${a}.svg`), { KARYA })).text();
@@ -122,11 +122,13 @@ test('paintings: only painted numbers are shown, each with its own painting and 
   assert.equal((aula.match(/class="karya"/g) ?? []).length, 2); // only the two painted works, never repeats
   const nft = await (await worker.fetch(new Request(`https://2th.my.id/nft/${a}/lihat`), { KARYA })).text();
   assert.ok(nft.includes('Embun di Pakis') && nft.includes('Pakis di kala fajar.'));
+  assert.ok(nft.includes('class="sifat"') && nft.includes('Sage, Pearl, Moss') && nft.includes('>Palet<') && nft.includes('>1/1<'));
   const en = await (await worker.fetch(new Request(`https://2th.my.id/en/nft/${a}/lihat`), { KARYA })).text();
   assert.ok(en.includes('Dew on the Fern') && en.includes('A fern at dawn.'));
   const meta = await (await worker.fetch(new Request(`https://2th.my.id/nft/${a}`), { KARYA })).json();
   assert.match(meta.name, /^Dew on the Fern — /);
   assert.match(meta.description, /^A fern at dawn\./);
+  assert.ok(meta.attributes.some((x) => x.trait_type === 'Mood' && x.value === 'Quiet, Fresh'));
   assert.deepEqual((await (await worker.fetch(new Request('https://2th.my.id/api/katalog'), { KARYA })).json()).mahakarya, [nomorMahakarya(2)]);
   const kosong = await (await worker.fetch(new Request('https://2th.my.id/aula/4'), { KARYA })).text();
   assert.equal((kosong.match(/class="karya"/g) ?? []).length, 0);

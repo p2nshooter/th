@@ -43,7 +43,8 @@ def minta(j):
             'Design ONE new original painting faithful to the theme. Return ONLY JSON: {"title_en": "...", "title_id": "the same title in natural Indonesian", '
             '"story_en": "70-100 words of museum wall text: what the work shows and what it evokes; no prices, no invented facts or people", '
             '"story_id": "the same story in natural, elegant Indonesian", '
-            '"prompt": "a precise visual brief for the painting, 50-90 words: subject, composition, light, palette, brushwork, mood, medium; invented figures only; no text, letters, frame or signature"}')
+            '"prompt": "a precise visual brief for the painting, 50-90 words: subject, composition, light, palette, brushwork, mood, medium; invented figures only; no text, letters, frame or signature", '
+            '"medium": "the medium, e.g. oil on canvas", "palette": "three or four colour names, comma separated", "mood": "two mood words, comma separated", "era": "the age or epoch it evokes, a few words", "subject": "at most 60 characters"}')
 def json_dari(t):
     m = re.search(r'\{[\s\S]*\}', t.replace('```json', '').replace('```', ''))
     try: return json.loads(m.group(0)) if m else None
@@ -60,7 +61,7 @@ for putar in range(3):
         teks = [tok.apply_chat_template([{'role': 'system', 'content': SISTEM}, {'role': 'user', 'content': minta(j)}], tokenize=False, add_generation_prompt=True) for j in grup]
         enc = tok(teks, return_tensors='pt', padding=True).to(llm.device)
         with torch.no_grad():
-            o = llm.generate(**enc, max_new_tokens=650, do_sample=True, temperature=0.9, top_p=0.95, pad_token_id=tok.eos_token_id)
+            o = llm.generate(**enc, max_new_tokens=800, do_sample=True, temperature=0.9, top_p=0.95, pad_token_id=tok.eos_token_id)
         for j, ids in zip(grup, o):
             d = json_dari(tok.decode(ids[enc['input_ids'].shape[1]:], skip_special_tokens=True))
             if d and all(d.get(k) for k in ('title_en', 'title_id', 'story_en', 'story_id', 'prompt')) and len(d['story_en'].split()) >= 55 and len(d['story_id'].split()) >= 45 and d['title_en'].lower() not in {x.lower() for x in j['dipakai']}:
@@ -92,7 +93,7 @@ for j in JOBS:
         tujuan = OUT / j['domain']; tujuan.mkdir(exist_ok=True)
         img.save(tujuan / f"{j['n']}.webp", 'WEBP', quality=84)
         img.resize((400, 400), Image.LANCZOS).save(tujuan / f"{j['n']}-k.webp", 'WEBP', quality=80)
-        (tujuan / f"{j['n']}.json").write_text(json.dumps({'judul_en': d['title_en'][:120], 'judul_id': d['title_id'][:120], 'narasi_en': d['story_en'][:1400], 'narasi_id': d['story_id'][:1400], 'dilukis': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, ensure_ascii=False))
+        (tujuan / f"{j['n']}.json").write_text(json.dumps({'judul_en': d['title_en'][:120], 'judul_id': d['title_id'][:120], 'narasi_en': d['story_en'][:1400], 'narasi_id': d['story_id'][:1400], 'sifat': {k2: str(d.get(k1) or '')[:80] for k1, k2 in (('medium', 'gaya'), ('palette', 'palet'), ('mood', 'suasana'), ('era', 'era'), ('subject', 'subjek'))}, 'dilukis': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, ensure_ascii=False))
         jadi += 1
         if jadi % 50 == 0: log('paintings', jadi)
     except Exception:

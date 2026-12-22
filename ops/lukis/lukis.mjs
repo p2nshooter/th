@@ -111,7 +111,7 @@ Gallery: ${tema}.
 Titles already in this gallery (every new work must differ completely in subject and idea): ${dipakai.slice(-120).join(' · ') || 'none yet'}.
 Design TEN new original paintings for this gallery, ten clearly different subjects, all faithful to its theme.
 Return ONLY a JSON array of ten objects:
-[{"title_en": "...", "title_id": "the same title in natural Indonesian", "story_en": "70-100 words of museum wall text: what the work shows and what it evokes; no prices, no invented facts or people", "story_id": "the same story in natural, elegant Indonesian", "prompt": "a precise visual brief for the painting, 60-110 words: subject, composition, light, palette, brushwork or texture, mood, medium (oil on canvas, watercolour, gouache, tempera or similar); invented figures only; no text, letters, frame or signature"}]`;
+[{"title_en": "...", "title_id": "the same title in natural Indonesian", "story_en": "70-100 words of museum wall text: what the work shows and what it evokes; no prices, no invented facts or people", "story_id": "the same story in natural, elegant Indonesian", "prompt": "a precise visual brief for the painting, 60-110 words: subject, composition, light, palette, brushwork or texture, mood, medium (oil on canvas, watercolour, gouache, tempera or similar); invented figures only; no text, letters, frame or signature", "medium": "the medium named in the brief, e.g. oil on canvas", "palette": "three or four colour names, comma separated", "mood": "two mood words, comma separated", "era": "the age or epoch the scene evokes, a few words", "subject": "the subject in at most 60 characters"}]`;
   for (let coba = 0; coba < 2; coba++) {
     const teks = await tanya([{ role: 'system', content: SISTEM }, { role: 'user', content: minta }]);
     const m = /\[[\s\S]*\]/.exec(teks.replace(/```(?:json)?/g, ''));
@@ -127,6 +127,22 @@ Return ONLY a JSON array of ten objects:
 let sharp = null;
 const muatSharp = () => (sharp ??= createRequire(join(process.env.SHARP_DIR || '/tmp/sharp', 'x.js'))('sharp'));
 const potongTeks = (t, n) => String(t ?? '').trim().slice(0, n);
+/** the traits card of a work (owner, 22 Dec 2026: every NFT has its traits, like axto.io) */
+const sifatDari = (w) => {
+  const o = { gaya: potongTeks(w.medium, 60), palet: potongTeks(w.palette, 80), suasana: potongTeks(w.mood, 60), era: potongTeks(w.era, 60), subjek: potongTeks(w.subject, 80) };
+  return Object.values(o).some(Boolean) ? o : null;
+};
+
+/** traits for works painted before the traits card existed: one text call per ten works, from title and story */
+async function lengkapiSifat(daftar) {
+  const minta = `For each museum painting below, give its traits. Return ONLY a JSON array in the same order, one object per painting: {"medium": "e.g. oil on canvas", "palette": "three or four colour names, comma separated", "mood": "two mood words, comma separated", "era": "the age or epoch it evokes, a few words", "subject": "at most 60 characters"}.
+
+${daftar.map((x, i) => `${i + 1}. ${x.judul_en ?? ''} — ${String(x.narasi_en ?? '').slice(0, 500)}`).join('\n')}`;
+  const teks = await tanya([{ role: 'system', content: SISTEM }, { role: 'user', content: minta }]);
+  const m = /\[[\s\S]*\]/.exec(teks.replace(/```(?:json)?/g, ''));
+  const arr = m ? JSON.parse(m[0]) : [];
+  return daftar.map((_, i) => (arr[i] ? sifatDari(arr[i]) : null));
+}
 
 async function utama() {
   if (!ACC || !H['X-Auth-Key']) throw new Error('CLOUDFLARE_* secrets missing');
@@ -134,7 +150,7 @@ async function utama() {
   const katalog = {};
   for (const d of DUNIA) katalog[d.domain] = await ambilJson(`katalog/${d.domain}.json`, { aula: {}, mahakarya: [] });
   const jalan = new Set((await ambilJson('antrean/kaggle.json', { nomor: [] })).nomor.map(([dd, nn]) => `${dd}|${nn}`));
-  const ada = (dom, n) => jalan.has(`${dom}|${n}`) || n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n));
+  const ada = (dom, n) => jalan.has(`${dom}|${n}`) || (n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n)));
   const jumlah = () => Object.values(katalog).reduce((a, k) => a + k.mahakarya.length + Object.values(k.aula).reduce((b, l) => b + l.length, 0), 0);
   const ubah = new Set();
   const tambah = (dom, n) => {
@@ -194,7 +210,7 @@ async function utama() {
           if (gambar.length < 30_000 || !meta.width) throw new Error(`empty image (${gambar.length} B)`);
           await simpan(`karya/${dom}/${n}-k.webp`, await s(gambar).resize({ width: 400 }).webp({ quality: 80 }).toBuffer(), 'image/webp');
           await simpan(`karya/${dom}/${n}.webp`, await s(gambar).resize({ width: 1024 }).webp({ quality: 84 }).toBuffer(), 'image/webp');
-          await simpan(`karya/${dom}/${n}.json`, JSON.stringify({ judul_en: potongTeks(w.title_en, 120), judul_id: potongTeks(w.title_id, 120), narasi_en: potongTeks(w.story_en, 1400), narasi_id: potongTeks(w.story_id, 1400), dilukis: new Date().toISOString() }), 'application/json');
+          await simpan(`karya/${dom}/${n}.json`, JSON.stringify({ judul_en: potongTeks(w.title_en, 120), judul_id: potongTeks(w.title_id, 120), narasi_en: potongTeks(w.story_en, 1400), narasi_id: potongTeks(w.story_id, 1400), sifat: sifatDari(w), dilukis: new Date().toISOString() }), 'application/json');
           dipakai.push(potongTeks(w.title_en, 120));
           tambah(dom, n);
           jadi++;
@@ -210,6 +226,35 @@ async function utama() {
     }
   }
   await simpanKatalog();
+
+  // traits for older works, ten per text call, while the free allocation lasts (at most SIFAT_MAKS works a run)
+  let berSifat = 0;
+  const SIFAT_MAKS = Number(process.env.SIFAT_MAKS || 400);
+  sifat: for (const d of DUNIA) {
+    const k = katalog[d.domain];
+    const semua = [...Object.values(k.aula).flat(), ...k.mahakarya];
+    for (let i = 0; i < semua.length; i += 10) {
+      if (habis || berSifat >= SIFAT_MAKS || pakai + NEURON_RANCANG > BATAS) break sifat;
+      const kel = [];
+      for (const n of semua.slice(i, i + 10)) {
+        const j = await ambilJson(`karya/${d.domain}/${n}.json`, null);
+        if (j && !j.sifat && j.narasi_en) kel.push({ n, j });
+      }
+      if (!kel.length) continue;
+      try {
+        const hasil = await lengkapiSifat(kel.map((x) => x.j));
+        for (const [x, sf] of kel.map((x, idx) => [x, hasil[idx]])) {
+          if (!sf) continue;
+          await simpan(`karya/${d.domain}/${x.n}.json`, JSON.stringify({ ...x.j, sifat: sf }), 'application/json');
+          berSifat++;
+        }
+      } catch (e) {
+        log(`::warning::traits ${d.domain}: ${e.message}`);
+        if (/free allocation/.test(e.message)) break sifat;
+      }
+    }
+  }
+  if (berSifat) log(`traits added to ${berSifat} earlier works`);
   log(`done: ${jadi} new works this run, about ${pakai} neurons; ${jumlah()} works on the sites`);
   if (!jadi && !habis && jumlah() < BATAS_KARYA) process.exitCode = 1;
 }
