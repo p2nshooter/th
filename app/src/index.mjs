@@ -46,11 +46,21 @@ async function karya(env, s, n) {
  *  contracts went live, then ownerOf of each), so nothing about members is stored here. */
 const MULAI = 73737884; // block the nine contracts went live
 const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+// public Base nodes, tried in turn (the first that answers is used)
+const NODE = [RPC, 'https://base-rpc.publicnode.com', 'https://base.drpc.org'];
 async function rpc(method, params) {
-  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const j = await r.json();
-  if (j.error) throw new Error(j.error.message || 'rpc');
-  return j.result;
+  let galat = 'rpc';
+  for (const u of NODE) {
+    try {
+      const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+      const teks = await r.text();
+      let j = null; try { j = JSON.parse(teks); } catch { /* not JSON */ }
+      if (j && 'result' in j && !j.error) return j.result;
+      galat = j?.error?.message || `${r.status} ${teks.slice(0, 80)}`;
+      if (/range|limit|too (many|large)|exceed/i.test(galat)) throw Object.assign(new Error(galat), { lebar: true });
+    } catch (e) { if (e.lebar) throw e; galat = String(e?.message || e); }
+  }
+  throw new Error(galat);
 }
 async function log(kontrak, topik, dari, sampai, dalam = 0) {
   try {
