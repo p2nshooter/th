@@ -23,6 +23,9 @@ const ACC = process.env.CLOUDFLARE_ACCOUNT_ID;
 const H = { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL, 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY };
 const CF = `https://api.cloudflare.com/client/v4/accounts/${ACC}`;
 export const EMBER = 'th-karya';
+/** Kaggle lanes: lane 1 is th's own account, lanes 2–4 are partner accounts (Worker AI Mitra). Each keeps its own queue. */
+export const LAJUR_KAGGLE = [1, 2, 3, 4];
+export const kunciAntrean = (lajur) => `antrean/kaggle${Number(lajur) > 1 ? '-' + Number(lajur) : ''}.json`;
 const MODEL_TEKS = '@cf/google/gemma-4-26b-a4b-it';
 const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-4b';
 const NEURON_LUKIS = 110; // 1024×1024 = four output tiles × 26.05 neurons, rounded up
@@ -149,7 +152,8 @@ async function utama() {
   await pastikanEmber();
   const katalog = {};
   for (const d of DUNIA) katalog[d.domain] = await ambilJson(`katalog/${d.domain}.json`, { aula: {}, mahakarya: [] });
-  const jalan = new Set((await ambilJson('antrean/kaggle.json', { nomor: [] })).nomor.map(([dd, nn]) => `${dd}|${nn}`));
+  const jalan = new Set();
+  for (const l of LAJUR_KAGGLE) for (const [dd, nn] of (await ambilJson(kunciAntrean(l), { nomor: [] })).nomor) jalan.add(`${dd}|${nn}`);
   const ada = (dom, n) => jalan.has(`${dom}|${n}`) || (n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n)));
   const jumlah = () => Object.values(katalog).reduce((a, k) => a + k.mahakarya.length + Object.values(k.aula).reduce((b, l) => b + l.length, 0), 0);
   const ubah = new Set();

@@ -12,8 +12,9 @@ from kaggle.api.kaggle_api_extended import KaggleApi
 api = KaggleApi(); api.authenticate(); user = api.get_config_value('username') or os.environ.get('KAGGLE_USERNAME', '')
 if not user: raise SystemExit('kaggle: no account (KAGGLE_USERNAME + KAGGLE_KEY or KAGGLE_API_TOKEN missing)')
 import hashlib
-print('kaggle: signed in with this repository\'s Kaggle account, fingerprint', hashlib.sha256(user.lower().encode()).hexdigest()[:10], flush=True)
-slug = f'th-lukis-{time.strftime("%Y%m%d-%H%M", time.gmtime())}'
+lajur = os.environ.get('LAJUR', '1')
+print(f'kaggle lane {lajur}: signed in, account fingerprint', hashlib.sha256(user.lower().encode()).hexdigest()[:10], flush=True)
+slug = f'th-lukis-{lajur}-{time.strftime("%Y%m%d-%H%M", time.gmtime())}'
 work = Path(tempfile.mkdtemp()); (work / 'run.py').write_text(Path(code).read_text())
 (work / 'kernel-metadata.json').write_text(json.dumps({'id': f'{user}/{slug}', 'title': slug, 'code_file': 'run.py', 'language': 'python', 'kernel_type': 'script', 'is_private': True, 'enable_gpu': True, 'enable_internet': True, 'machine_shape': 'NvidiaTeslaT4'}))
 until = time.time() + 4 * 3600  # wait for a free GPU slot (two at a time per account), as the film engine does
@@ -21,6 +22,8 @@ while True:
     r = api.kernels_push(str(work)); err = getattr(r, 'error', None)
     if not err: break
     if ('session count' in str(err) or 'Maximum batch GPU' in str(err)) and time.time() < until: print('kaggle: GPU slots busy, waiting', flush=True); time.sleep(180); continue
+    if 'quota' in str(err).lower():  # this account's weekly GPU hours are used up; the numbers go back to the pool
+        print('kaggle: weekly GPU quota of this account is used up, nothing to paint this time', flush=True); sys.exit(0)
     raise SystemExit(f'kaggle: push refused: {err}')
 ref = f'{user}/{slug}'; print('kaggle: session started', flush=True); last = None; t0 = time.time()
 while True:
