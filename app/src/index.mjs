@@ -42,51 +42,62 @@ async function karya(env, s, n) {
   return svg(gambarLukisan(s, n, b64(new Uint8Array(await o.arrayBuffer()))), 'public, max-age=604800');
 }
 
-/** Member Portal: the works of this site a wallet holds now. Read from Base (Transfer events to the wallet since the
- *  contracts went live, then ownerOf of each), so nothing about members is stored here. */
-const MULAI = 73737884; // block the nine contracts went live
-const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
-// public Base nodes, tried in turn (the first that answers is used)
-const NODE = [RPC, 'https://base-rpc.publicnode.com', 'https://base.drpc.org'];
-async function rpc(method, params) {
-  let galat = 'rpc';
-  for (const u of NODE) {
-    try {
-      const r = await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-      const teks = await r.text();
-      let j = null; try { j = JSON.parse(teks); } catch { /* not JSON */ }
-      if (j && 'result' in j && !j.error) return j.result;
-      galat = j?.error?.message || `${r.status} ${teks.slice(0, 80)}`;
-      if (/range|limit|too (many|large)|exceed/i.test(galat)) throw Object.assign(new Error(galat), { lebar: true });
-    } catch (e) { if (e.lebar) throw e; galat = String(e?.message || e); }
-  }
-  throw new Error(galat);
+/** Member Portal: the works of this site a wallet holds now. The owner of every painted work is read from Base in one
+ *  Multicall3 call per thousand works (no event scan, no node limit), so nothing about members is stored here. */
+const MULTICALL = '0xcA11bde05977b3631167028862bE2a173976CA11';
+const kata = (v) => BigInt(v).toString(16).padStart(64, '0');
+/** tryAggregate(false, [(kontrak, ownerOf(n))...]) encoded by hand */
+function panggilanPemilik(kontrak, nomor) {
+  const n = nomor.length;
+  const alamat = kontrak.slice(2).toLowerCase().padStart(64, '0');
+  let kepala = '', badan = '';
+  nomor.forEach((x, i) => {
+    kepala += kata(n * 32 + i * 160);
+    badan += alamat + kata(64) + kata(36) + ('6352211e' + kata(x)).padEnd(128, '0');
+  });
+  return '0xbce38bd7' + kata(0) + kata(64) + kata(n) + kepala + badan;
 }
-async function log(kontrak, topik, dari, sampai, dalam = 0) {
-  try {
-    return await rpc('eth_getLogs', [{ address: kontrak, topics: topik, fromBlock: '0x' + dari.toString(16), toBlock: '0x' + sampai.toString(16) }]);
-  } catch (e) {
-    if (dalam > 8 || sampai <= dari) throw e;
-    const tengah = Math.floor((dari + sampai) / 2); // range too wide for the node: split it
-    return [...await log(kontrak, topik, dari, tengah, dalam + 1), ...await log(kontrak, topik, tengah + 1, sampai, dalam + 1)];
+/** decodes (bool, bytes)[] into the owner of each number, or null where ownerOf reverted (not yet owned) */
+function bacaPemilik(hex, banyak) {
+  const h = hex.slice(2);
+  const w = (i) => h.slice(i * 2, i * 2 + 64);
+  const awal = Number.parseInt(w(0), 16);
+  const n = Number.parseInt(w(awal), 16);
+  const hasil = [];
+  for (let i = 0; i < Math.min(n, banyak); i++) {
+    const t = awal + 32 + Number.parseInt(w(awal + 32 + i * 32), 16);
+    const ok = Number.parseInt(w(t), 16) === 1;
+    const b = t + Number.parseInt(w(t + 32), 16);
+    const pjg = Number.parseInt(w(b), 16);
+    hasil.push(ok && pjg >= 32 ? '0x' + w(b + 32).slice(24) : null);
   }
+  return hasil;
+}
+async function rpc(method, params) {
+  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const teks = await r.text();
+  let j = null; try { j = JSON.parse(teks); } catch { /* not JSON */ }
+  if (j && 'result' in j && !j.error) return j.result;
+  throw new Error(j?.error?.message || `${r.status} ${teks.slice(0, 80)}`);
 }
 async function koleksi(env, s, kontrak, akun) {
   if (!kontrak) return { akun, karya: [] };
-  const akhir = Number.parseInt(await rpc('eth_blockNumber', []), 16);
-  const masuk = await log(kontrak, [TRANSFER, null, '0x' + akun.slice(2).padStart(64, '0')], MULAI, akhir);
-  const calon = [...new Set(masuk.map((l) => BigInt(l.topics[3]).toString()))].map(Number).filter((n) => sah(n));
-  const karya = [];
-  for (const n of calon.slice(0, 500)) {
-    try {
-      const p = await rpc('eth_call', [{ to: kontrak, data: '0x6352211e' + BigInt(n).toString(16).padStart(64, '0') }, 'latest']);
-      if (('0x' + p.slice(-40)).toLowerCase() !== akun) continue;
-      const c = await cerita(env, s, n);
-      karya.push({ nomor: n, judul: c?.judul_id ?? null, judul_en: c?.judul_en ?? null });
-    } catch { /* not minted or moved on */ }
+  const kat = await katalog(env, s);
+  const semua = [...Object.values(kat.aula ?? {}).flat(), ...(kat.mahakarya ?? [])].filter((n) => sah(n));
+  const milik = [];
+  for (let i = 0; i < semua.length; i += 1000) {
+    const potong = semua.slice(i, i + 1000);
+    const pemilik = bacaPemilik(await rpc('eth_call', [{ to: MULTICALL, data: panggilanPemilik(kontrak, potong) }, 'latest']), potong.length);
+    potong.forEach((n, k) => { if (pemilik[k] === akun) milik.push(n); });
   }
-  return { akun, karya: karya.sort((a, b) => a.nomor - b.nomor) };
+  const karya = [];
+  for (const n of milik.sort((a, b) => a - b).slice(0, 200)) {
+    const c = await cerita(env, s, n);
+    karya.push({ nomor: n, judul: c?.judul_id ?? null, judul_en: c?.judul_en ?? null });
+  }
+  return { akun, karya };
 }
+export { panggilanPemilik, bacaPemilik };
 
 export const kontrakSitus = (s) => (ALAMAT.aktif ? ALAMAT.situs?.[s.domain] ?? null : null);
 
