@@ -5,19 +5,19 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 
 const TEKS = {
   id: {
-    galeri: 'Galeri', aula: 'Aula', kelas: 'Kelas', harga: 'Harga perdana', beli: 'Beli', bayarEth: 'Bayar dengan ETH', bayarUsdc: 'Bayar dengan USDC',
+    galeri: 'Galeri', aula: 'Aula', kelas: 'Kelas', harga: 'Harga', beli: 'Beli', bayarEth: 'Bayar dengan ETH', bayarUsdc: 'Bayar dengan USDC',
     mahakarya: 'Galeri Masterpiece', lihatSemua: 'Lihat aula', masukAula: 'Masuk', karya: 'karya', tersedia: 'Tersedia', terjual: 'Terjual',
-    pemilik: 'Pemilik', jaringan: 'Jaringan Base', buyback: 'Program buyback', buybackTeks: 'Setiap NFT yang memenuhi syarat dapat diajukan untuk dibeli kembali sebesar 50% harga perdana (diterima bersih 46,5%), sampai pemegang ketiga, melalui rebuy.my.id. Ini bukan janji keuntungan investasi.',
-    belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap dalam USD. Pembayaran ETH dihitung dari harga ETH/USD saat ini dan berlaku 10 menit.',
-    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', kelasKarya: 'karya per kelas', semuaKelas: 'Sepuluh kelas harga, masing-masing satu juta karya.',
+    pemilik: 'Pemilik', jaringan: 'Jaringan Base', semuaHarga: 'Setiap karya $10, dibayar dengan USDC atau ETH di jaringan Base. Karya yang sudah dimiliki ditandai Terjual.',
+    belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap $10. Pembayaran ETH memakai harga ETH/USD Chainlink saat transaksi; kelebihan langsung dikembalikan ke dompet Anda.',
+    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', kelasKarya: 'karya per kelas', semuaKelas: 'Sepuluh kelas, masing-masing satu juta karya, semuanya $10.',
     pilihan: 'Pilihan karya hari ini', halaman: 'Karya lain',
   },
   en: {
-    galeri: 'Gallery', aula: 'Hall', kelas: 'Class', harga: 'First price', beli: 'Buy', bayarEth: 'Pay with ETH', bayarUsdc: 'Pay with USDC',
+    galeri: 'Gallery', aula: 'Hall', kelas: 'Class', harga: 'Price', beli: 'Buy', bayarEth: 'Pay with ETH', bayarUsdc: 'Pay with USDC',
     mahakarya: 'Masterpiece Gallery', lihatSemua: 'View halls', masukAula: 'Enter', karya: 'works', tersedia: 'Available', terjual: 'Sold',
-    pemilik: 'Owner', jaringan: 'Base network', buyback: 'Buyback programme', buybackTeks: 'Every eligible NFT can be offered for buyback at 50% of its first price (46.5% received net), up to the third holder, through rebuy.my.id. This is not a promise of investment profit.',
-    belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'Prices are fixed in USD. ETH payments use the current ETH/USD price and stay valid for 10 minutes.',
-    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', kelasKarya: 'works per class', semuaKelas: 'Ten price classes, one million works each.',
+    pemilik: 'Owner', jaringan: 'Base network', semuaHarga: 'Every work is $10, paid in USDC or ETH on Base. Works that already have an owner are marked Sold out.',
+    belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'The price is fixed at $10. ETH payments use the Chainlink ETH/USD price at the moment of the transaction; any surplus goes straight back to your wallet.',
+    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', kelasKarya: 'works per class', semuaKelas: 'Ten classes of one million works each, all at $10.',
     pilihan: 'Today’s selection', halaman: 'More works',
   },
 };
@@ -36,7 +36,7 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
 <link rel="alternate" hreflang="id" href="https://${s.domain}${jalur || '/'}"><link rel="alternate" hreflang="en" href="https://${s.domain}/en${jalur}">
 <style>:root{--utama:${p.utama};--gelap:${p.gelap};--aksen:${p.aksen};--terang:${p.terang};--huruf:${p.huruf}}</style></head>
 <body><header class="kepala"><a class="merek" href="${pre}/"><img src="/lambang.svg" alt="" width="36" height="36"><span>${esc(s.brand)}</span></a>
-<nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a href="https://rebuy.my.id/">Rebuy</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
+<nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
 <main>${isi}</main>
 <footer class="kaki"><p>${esc(s.brand)} · ${esc(s.tagline)} · ${t.jaringan}</p></footer>
 <script id="th-data" type="application/json">${JSON.stringify({ lang, ...data }).replace(/</g, '\\u003c')}</script><script src="/th.js" defer></script></body></html>`;
@@ -48,8 +48,8 @@ export function beranda(s, lang, alamat) {
   const galeri = s.galeri.map((g, i) => `<a class="kartu" href="${pre}/galeri/${i + 1}"><img loading="lazy" src="/gambar/${nomorAula(i * 10, 0)}.svg" alt=""><h3>${esc(g.nama)}</h3><p>${esc(g.tema)}</p><span class="kecil">10 ${t.aula} · ${t.lihatSemua}</span></a>`).join('');
   return kerangka(s, lang, '', s.brand, `<section class="pahlawan"><h1>${esc(s.brand)}</h1><p class="tagline">${esc(s.tagline)}</p><p>${esc(lang === 'id' ? s.identitas : s.tagline)}</p></section>
 <section id="galeri"><h2>${t.galeri}</h2><div class="kisi">${galeri}</div></section>
-<section><h2>${esc(s.mahakarya)}</h2><a class="kartu lebar" href="${pre}/mahakarya"><img loading="lazy" src="/gambar/${nomorMahakarya(1)}.svg" alt=""><div><h3>${t.mahakarya}</h3><p>100 ${t.karya} · ${formatUsd(hargaUsdc(nomorMahakarya(1)))} – ${formatUsd(hargaUsdc(nomorMahakarya(100)))}</p></div></a></section>
-<section class="catatan"><h2>${t.buyback}</h2><p>${t.buybackTeks}</p>${alamat ? '' : `<p class="kecil">${t.belumBuka}</p>`}</section>`);
+<section><h2>${esc(s.mahakarya)}</h2><a class="kartu lebar" href="${pre}/mahakarya"><img loading="lazy" src="/gambar/${nomorMahakarya(1)}.svg" alt=""><div><h3>${t.mahakarya}</h3><p>100 ${t.karya} · ${formatUsd(hargaUsdc(nomorMahakarya(1)))}</p></div></a></section>
+<section class="catatan"><p>${t.semuaHarga}</p>${alamat ? '' : `<p class="kecil">${t.belumBuka}</p>`}</section>`);
 }
 
 export function halamanGaleri(s, lang, g) {
@@ -61,7 +61,7 @@ export function halamanGaleri(s, lang, g) {
     const nama = namaTempat(s, letak(nomorAula(indeks, 0))).aula;
     return `<a class="kartu" href="${pre}/aula/${indeks}"><img loading="lazy" src="/gambar/${nomorAula(indeks, 1)}.svg" alt=""><h3>${esc(nama)}</h3><p class="kecil">10.000.000 ${t.karya}</p></a>`;
   }).join('');
-  return kerangka(s, lang, `/galeri/${g}`, gal.nama, `<p><a href="${pre}/">← ${t.kembali}</a></p><h1>${esc(gal.nama)}</h1><p class="tagline">${esc(gal.tema)}</p><div class="kisi">${aula}</div>`);
+  return kerangka(s, lang, `/galeri/${g}`, gal.nama, `<p><a href="${pre}/">← ${t.kembali}</a></p><h1>${esc(gal.nama)}</h1><p class="tagline">${esc(gal.tema)}</p><p class="kecil">${t.semuaHarga}</p><div class="kisi">${aula}</div>`);
 }
 
 /** a hall: its ten price classes and a daily selection of works per class; status comes from the chain in the browser */
@@ -70,13 +70,13 @@ export function halamanAula(s, lang, indeks, hari) {
   const pre = lang === 'en' ? '/en' : '';
   const nama = namaTempat(s, letak(nomorAula(indeks, 0)));
   const nomor = [];
-  const kelas = KELAS.map((k, i) => {
+  const kelas = KELAS.map((_, i) => {
     // the same twelve numbers for everyone on a given day, different every day and every hall
     const awal = ((hari * 7919 + indeks * 104729 + i * 1299709) % (PER_KELAS - 12)) >>> 0;
     const daftar = Array.from({ length: 12 }, (_, j) => nomorAula(indeks, i * PER_KELAS + awal + j * 37));
     nomor.push(...daftar);
     const kartu = daftar.map((n) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}"><img loading="lazy" src="/gambar/${n}.svg" alt=""><span>${t.nomor} ${String(letak(n).urut + 1).padStart(7, '0')}</span><span class="status"></span></a>`).join('');
-    return `<section class="kelas"><h2>${t.kelas} ${romawi(i)} · ${formatUsd(BigInt(k.usd) * 1_000_000n)}</h2><p class="kecil">1.000.000 ${t.kelasKarya}</p><div class="kisi kecil-kisi">${kartu}</div></section>`;
+    return `<section class="kelas"><h2>${t.kelas} ${romawi(i)} · ${formatUsd(hargaUsdc(daftar[0]))}</h2><p class="kecil">1.000.000 ${t.kelasKarya}</p><div class="kisi kecil-kisi">${kartu}</div></section>`;
   }).join('');
   return kerangka(s, lang, `/aula/${indeks}`, nama.aula, `<p><a href="${pre}/galeri/${Math.floor(indeks / 10) + 1}">← ${esc(nama.galeri)}</a></p><h1>${esc(nama.aula)}</h1><p class="tagline">${esc(nama.tema)}</p><p>${t.semuaKelas}</p><h2>${t.pilihan}</h2>${kelas}`, { nomor });
 }
@@ -102,7 +102,7 @@ export function halamanNft(s, lang, n, alamat) {
     : `<p class="kecil">${t.belumBuka}</p>`;
   return kerangka(s, lang, `/nft/${n}/lihat`, judul(s, n), `<p><a href="${kembali}">← ${t.kembali}</a></p><div class="rinci"><img src="/gambar/${n}.svg" alt="${esc(judul(s, n))}" width="600" height="600">
 <div><h1>${esc(judul(s, n))}</h1><dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
-<section class="catatan"><h2>${t.buyback}</h2><p>${t.buybackTeks}</p></section>`, { nomor: [n], kontrak: alamat, kas: null });
+<section class="catatan"><p>${t.semuaHarga}</p></section>`, { nomor: [n], kontrak: alamat });
 }
 
 export function lambang(s) {

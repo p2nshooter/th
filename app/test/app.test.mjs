@@ -1,12 +1,10 @@
-/** th Worker: places, prices, names, artwork, metadata, quote signing (compared with ethers' EIP-712) and pages. */
+/** th Worker: places, the $10 price, names, artwork, metadata, purchase call data and pages. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ethers } from 'ethers';
 import { DUNIA, KELAS, gambar, hargaUsdc, judul, letak, metadata, nomorAula, nomorMahakarya, sah, situsDari } from '../src/inti.mjs';
-import { alamatKunci, hashKutipan, tandaTangani, weiDariUsdc } from '../src/kutipan.mjs';
 import worker from '../src/index.mjs';
 
-const KAS = '0x28EF28D982acA563a1939d02ed66e3226B8a548C';
 
 test('nine worlds, 90 galleries, no gallery name repeated anywhere', () => {
   assert.equal(DUNIA.length, 9);
@@ -18,24 +16,15 @@ test('nine worlds, 90 galleries, no gallery name repeated anywhere', () => {
   assert.equal(new Set(DUNIA.map((d) => JSON.stringify(d.palet))).size, 9);
 });
 
-test('numbers, places and price classes (B.0 §2, B.1 §5)', () => {
+test('numbers, places, ten classes and one price of $10 (owner, 22 Dec 2026)', () => {
   assert.deepEqual(letak(0), { mahakarya: false, indeks: 0, galeri: 1, aula: 1, urut: 0, kelas: 0 });
   assert.deepEqual(letak(999_999_999), { mahakarya: false, indeks: 99, galeri: 10, aula: 10, urut: 9_999_999, kelas: 9 });
   assert.equal(letak(1_000_000_000), null);
   assert.deepEqual(letak(1_000_000_100), { mahakarya: true, ke: 100 });
   assert.equal(sah(1_000_000_101), false);
-  assert.equal(hargaUsdc(nomorAula(5, 0)), 100_000_000n);
-  assert.equal(hargaUsdc(nomorAula(5, 999_999)), 100_000_000n);
-  assert.equal(hargaUsdc(nomorAula(5, 1_000_000)), 250_000_000n);
-  assert.equal(hargaUsdc(nomorAula(5, 9_999_999)), 10_000_000n * 1_000_000n);
+  for (const n of [nomorAula(5, 0), nomorAula(5, 1_000_000), nomorAula(99, 9_999_999), nomorMahakarya(1), nomorMahakarya(100)]) assert.equal(hargaUsdc(n), 10_000_000n);
+  assert.equal(hargaUsdc(1_000_000_000), null);
   assert.equal(KELAS.length, 10);
-});
-
-test('Masterpiece prices: $10 M to $100 M, linear, integer only (B.2 §22)', () => {
-  assert.equal(hargaUsdc(nomorMahakarya(1)), 10_000_000_000_000n);
-  assert.equal(hargaUsdc(nomorMahakarya(100)), 100_000_000_000_000n);
-  let lalu = 0n;
-  for (let i = 1; i <= 100; i++) { const h = hargaUsdc(nomorMahakarya(i)); assert.ok(h > lalu); lalu = h; }
 });
 
 test('titles and artwork are unique and stable', () => {
@@ -48,33 +37,18 @@ test('titles and artwork are unique and stable', () => {
   assert.notEqual(gambar(s, 42), gambar(situsDari('2th.my.id'), 42));
   const m = metadata(s, 42);
   assert.equal(m.image, 'https://1th.my.id/gambar/42.svg');
-  assert.ok(m.attributes.some((a) => a.trait_type === 'First price (USD)' && a.value === 100));
+  assert.ok(m.attributes.some((a) => a.trait_type === 'Price (USD)' && a.value === 10));
 });
 
-test('quote hash equals EIP-712 from ethers, signature recovers to the key', () => {
-  const w = ethers.Wallet.createRandom();
-  const k = { pembeli: ethers.Wallet.createRandom().address, galeri: ethers.Wallet.createRandom().address, nomor: 37_0000042, harga: 100_000_000n, eth: false, g: 5000, v: 0, gift: false, batas: 1_900_000_000, nonce: 123456789012345678901234567890n };
-  const domain = { name: 'AXTO Kas NFT', version: '3', chainId: 8453, verifyingContract: KAS };
-  const types = { Kutipan: [['pembeli', 'address'], ['galeri', 'address'], ['nomor', 'uint256'], ['harga', 'uint256'], ['eth', 'bool'], ['g', 'uint16'], ['v', 'uint16'], ['gift', 'bool'], ['batas', 'uint64'], ['nonce', 'uint256']].map(([name, type]) => ({ name, type })) };
-  const harap = ethers.TypedDataEncoder.hash(domain, types, k);
-  assert.equal(`0x${Buffer.from(hashKutipan(KAS, k)).toString('hex')}`, harap);
-  const sig = tandaTangani(w.privateKey, KAS, k);
-  assert.equal(ethers.verifyTypedData(domain, types, k, sig), w.address);
-  assert.equal(ethers.getAddress(alamatKunci(w.privateKey)), w.address);
-});
-
-test('ETH amount from USD, rounded up', () => {
-  assert.equal(weiDariUsdc(3_000_000_000n, 300_000_000_000n), 10n ** 18n); // $3,000 at $3,000.00 = 1 ETH
-  assert.equal(weiDariUsdc(100_000_000n, 333_333_333_333n) * 333_333_333_333n >= 100_000_000n * 10n ** 20n, true);
-});
-
-test('purchase call data matches the ABI encoder', async () => {
+test('purchase call data matches the contract ABI (beli / beliEth with one number)', async () => {
   const src = (await import('node:fs')).readFileSync(new URL('../public/th.js', import.meta.url), 'utf8');
-  const fn = new Function(`${src.match(/const pad = [^\n]+/)[0]}\n${src.match(/const uint = [^\n]+/)[0]}\n${src.match(/const addr = [^\n]+/)[0]}\n${src.match(/function dataBeli[\s\S]+?\n  }\n/)[0]}\nreturn dataBeli;`)();
-  const iface = new ethers.Interface(['function beli((address pembeli,address galeri,uint256 nomor,uint256 harga,bool eth,uint16 g,uint16 v,bool gift,uint64 batas,uint256 nonce) k, bytes tandaTangan) payable']);
-  const k = { pembeli: ethers.Wallet.createRandom().address, galeri: ethers.Wallet.createRandom().address, nomor: '370000042', harga: '100000000', eth: true, g: 5000, v: 0, gift: false, batas: 1900000000, nonce: '99' };
-  const sig = `0x${'ab'.repeat(65)}`;
-  assert.equal(fn(k, sig), iface.encodeFunctionData('beli', [k, sig]));
+  const ambil = (re) => src.match(re)[0];
+  const fn = new Function(`${ambil(/const pad = [^\n]+/)}\n${ambil(/const uint = [^\n]+/)}\n${ambil(/const SEL = [^\n]+/)}\n${ambil(/const dataBeli = [^\n]+/)}\nreturn [SEL, dataBeli];`);
+  const [SEL, dataBeli] = fn();
+  const iface = new ethers.Interface(['function beli(uint256[] nomor)', 'function beliEth(uint256[] nomor) payable', 'function hargaEth() view returns (uint256)']);
+  assert.equal(SEL.hargaEth, iface.getFunction('hargaEth').selector);
+  assert.equal(dataBeli(SEL.beli, 370000042), iface.encodeFunctionData('beli', [[370000042]]));
+  assert.equal(dataBeli(SEL.beliEth, 1000000007), iface.encodeFunctionData('beliEth', [[1000000007]]));
 });
 
 test('pages render for every world, Indonesian and English', async () => {
@@ -85,6 +59,8 @@ test('pages render for every world, Indonesian and English', async () => {
       const h = await r.text();
       assert.ok(h.includes(d.brand), `${d.domain}${p} brand`);
       assert.ok(!/\bAI\b|kecerdasan buatan|artificial intelligence/i.test(h), `${d.domain}${p} mentions AI`);
+      assert.ok(!/buyback/i.test(h), `${d.domain}${p} mentions buyback`);
+      assert.ok(h.includes('$10'), `${d.domain}${p} price`);
     }
     const m = await (await worker.fetch(new Request(`https://${d.domain}/nft/5`), {})).json();
     assert.equal(m.image, `https://${d.domain}/gambar/5.svg`);
@@ -94,21 +70,24 @@ test('pages render for every world, Indonesian and English', async () => {
   assert.equal((await worker.fetch(new Request('https://example.com/'), {})).status, 404);
 });
 
-test('no quote before the contract is live', async () => {
-  const r = await worker.fetch(new Request('https://1th.my.id/api/kutipan', { method: 'POST', body: '{}' }), {});
-  assert.equal(r.status, 409);
+test('before the deploy run: no buy buttons, the API reports no contract yet', async () => {
+  const h = await (await worker.fetch(new Request(`https://1th.my.id/nft/${nomorAula(1, 1)}/lihat`), {})).text();
+  assert.ok(!h.includes('data-mata="usdc"'));
+  assert.equal((await (await worker.fetch(new Request('https://1th.my.id/api/situs'), {})).json()).kontrak, null);
 });
 
-test('deploy page: selectors match the contract functions, plan holds nine websites and the axto galleries', async () => {
+test('deploy plan: two deployers through the CREATE2 proxy, nine website addresses, read-only status page', async () => {
   const fs = await import('node:fs');
-  const src = fs.readFileSync(new URL('../public/terbit/terbit.js', import.meta.url), 'utf8');
-  const sel = JSON.parse(src.match(/const sel = (\{[^}]*\})/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
-  const sig = { OWNER: 'OWNER()', MUSEUM: 'MUSEUM()', BUYBACK: 'BUYBACK()', galeri: 'galeri(address)', isApprovedForAll: 'isApprovedForAll(address,address)', allowance: 'allowance(address,address)', daftarGaleri: 'daftarGaleri(address)', setApprovalForAll: 'setApprovalForAll(address,bool)', approve: 'approve(address,uint256)' };
-  for (const [k, s] of Object.entries(sig)) assert.equal(sel[k], ethers.id(s).slice(0, 10), k);
   const r = JSON.parse(fs.readFileSync(new URL('../public/terbit/rencana.json', import.meta.url), 'utf8'));
+  const alamat = JSON.parse(fs.readFileSync(new URL('../src/alamat.json', import.meta.url), 'utf8'));
   assert.equal(r.th.length, 9);
-  assert.equal(r.axto.length, 8);
-  assert.equal(r.penerbit, ethers.getCreate2Address(r.proxy, r.salt, ethers.keccak256(ethers.dataSlice(r.data, 32))));
-  r.th.forEach((s, i) => assert.equal(s.alamat, ethers.getCreateAddress({ from: r.penerbit, nonce: i + 1 })));
-  assert.doesNotMatch(src, /privateKey|mnemonic|seed/i);
+  assert.equal(r.harga, 10_000_000);
+  for (const k of r.penerbit) assert.equal(k.penerbit, ethers.getCreate2Address(r.proxy, r.salt, ethers.keccak256(ethers.dataSlice(k.data, 32))));
+  r.th.forEach((s, i) => {
+    const k = r.penerbit.find((x) => i + 1 >= x.dari && i + 1 <= x.sampai);
+    assert.equal(s.alamat, ethers.getCreateAddress({ from: k.penerbit, nonce: i + 2 - k.dari }));
+    assert.equal(alamat.situs[s.domain], s.alamat);
+  });
+  const src = fs.readFileSync(new URL('../public/terbit/terbit.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /eth_sendTransaction|eth_requestAccounts|privateKey|mnemonic|seed/i);
 });

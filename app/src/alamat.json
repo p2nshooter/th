@@ -1,4 +1,15 @@
 {
- "kas": "0x28EF28D982acA563a1939d02ed66e3226B8a548C",
- "situs": {}
+ "aktif": false,
+ "catatan": "aktif becomes true once the nine contracts exist on Base (set by a PR after the deploy run).",
+ "situs": {
+  "1th.my.id": "0xd43CEa9A11003C35c1231658dC076395fC781991",
+  "2th.my.id": "0x5e9D77a93E7980805C8395231256e67e7579cdbd",
+  "3th.my.id": "0x1290Ba81907b08bEe0926380f4dE21365e09ECD4",
+  "4th.my.id": "0xEa5719B4842786f8B83886133459b9bdAACFA5bc",
+  "5th.my.id": "0x5b188e62a91B9cfD830460CF3bec4a0c176910FB",
+  "6th.my.id": "0xF41E3526aEC2844a32d8dE652eA3cB27F66b1963",
+  "7th.my.id": "0x8fb44661E1edFd39EE5d620bb89d0cb005084bB2",
+  "8th.my.id": "0x4EBB130b7dC9eAbF65B29d76d50DF0E02fAa8165",
+  "9th.my.id": "0x13A6d88dD22633eAa26797CA6e04494D343976a2"
+ }
 }

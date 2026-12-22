@@ -11,19 +11,10 @@ export const AWAL_MAHAKARYA = 1_000_000_000;
 export const JUMLAH_MAHAKARYA = 100;
 export const USDC_DESIMAL = 1_000_000n;
 
-/** Ten price classes per hall, USD (B.1 §5): one million numbers each, fixed for good once sold. */
-export const KELAS = [
-  { kode: 'I', usd: 100 },
-  { kode: 'II', usd: 250 },
-  { kode: 'III', usd: 500 },
-  { kode: 'IV', usd: 1_000 },
-  { kode: 'V', usd: 5_000 },
-  { kode: 'VI', usd: 10_000 },
-  { kode: 'VII', usd: 50_000 },
-  { kode: 'VIII', usd: 100_000 },
-  { kode: 'IX', usd: 1_000_000 },
-  { kode: 'X', usd: 10_000_000 },
-];
+/** Ten classes per hall (B.1 §5), one million numbers each. Every NFT has the same price (owner, 22 Dec 2026: $10). */
+export const KELAS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'].map((kode) => ({ kode }));
+/** price of every NFT in USDC units (6 decimals) = ThSitus721.HARGA */
+export const HARGA_USDC = 10_000_000n;
 
 export const situsDari = (host) => DUNIA.find((d) => d.domain === String(host).toLowerCase().replace(/^www\./, '')) ?? null;
 
@@ -45,12 +36,9 @@ export function letak(n) {
 export const nomorAula = (indeks, urut) => indeks * PER_AULA + urut;
 export const nomorMahakarya = (ke) => AWAL_MAHAKARYA + ke;
 
-/** first price in USDC units (6 decimals), integer only (B.2 §22: no floating point) */
+/** price in USDC units (6 decimals): the same for every valid number */
 export function hargaUsdc(n) {
-  const l = letak(n);
-  if (!l) return null;
-  if (l.mahakarya) return 10_000_000n * USDC_DESIMAL + (BigInt(l.ke - 1) * 90_000_000n * USDC_DESIMAL) / 99n;
-  return BigInt(KELAS[l.kelas].usd) * USDC_DESIMAL;
+  return letak(n) ? HARGA_USDC : null;
 }
 
 export const formatUsd = (usdc) => {
@@ -142,7 +130,7 @@ export function metadata(s, n, { kontrak = null } = {}) {
     { trait_type: 'Gallery', value: t.galeri },
     ...(l.mahakarya ? [{ trait_type: 'Collection', value: 'Masterpiece' }, { trait_type: 'Masterpiece', value: l.ke, display_type: 'number' }]
       : [{ trait_type: 'Hall', value: t.aula }, { trait_type: 'Class', value: `Class ${KELAS[l.kelas].kode}` }, { trait_type: 'Serial', value: l.urut + 1, display_type: 'number' }]),
-    { trait_type: 'First price (USD)', value: Number(harga / USDC_DESIMAL), display_type: 'number' },
+    { trait_type: 'Price (USD)', value: Number(harga / USDC_DESIMAL), display_type: 'number' },
   ];
   return {
     name: judul(s, n),
