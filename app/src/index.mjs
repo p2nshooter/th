@@ -66,6 +66,8 @@ export default {
       const o = env.KARYA ? await env.KARYA.get(jalur.slice(1)) : null;
       return o ? new Response(o.body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' } }) : tidakAda();
     }
+    // the painted works of this site (numbers per hall and Masterpieces); title and story of each are at /nft/<n>
+    if (jalur === '/api/katalog') return json(await katalog(env, s), 200, 'public, max-age=300');
     if (jalur === '/kontrak.json') return json(metadataKontrak(s), 200, 'public, max-age=86400');
     if (jalur === '/lambang.svg') return svg(lambang(s));
     if (jalur === '/api/situs') return json({ domain: s.domain, brand: s.brand, kontrak, usdc: USDC, hargaUsdc: HARGA_USDC.toString(), rpc: RPC }, 200, 'public, max-age=300');
