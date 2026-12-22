@@ -120,3 +120,23 @@ body[data-kartu="kaca"] .kartu,body[data-kartu="kaca"] .karya{background:color-m
 .pita{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,200px);gap:.8rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem}
 .pita .karya{scroll-snap-align:start}
 @media (prefers-reduced-motion:reduce){.motif,.slaid img,.isi-panggung,.galeri-kisi .kartu{animation:none!important;transition:none!important}}
+/* Member Portal */
+.nav-member{border:1px solid color-mix(in srgb,var(--utama) 55%,transparent);border-radius:999px;padding:.25rem .8rem}
+.nav-member.masuk::before{content:'●';color:var(--aksen);margin-right:.35rem;font-size:.7em;vertical-align:middle}
+.portal{max-width:980px}
+.portal .ajak{max-width:60ch;opacity:.9}
+.portal-masuk{display:flex;flex-wrap:wrap;gap:1rem 1.5rem;align-items:end;margin:1.2rem 0}
+.portal-alamat{display:flex;gap:.5rem;align-items:end;flex-wrap:wrap}
+.portal-alamat label{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem;opacity:.9}
+.portal-alamat input{font:inherit;min-width:min(26rem,80vw);padding:.6rem .8rem;border-radius:10px;border:1px solid color-mix(in srgb,var(--utama) 40%,transparent);background:color-mix(in srgb,var(--terang) 6%,var(--gelap));color:var(--terang)}
+.portal-akun{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.9rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--utama) 35%,transparent);background:color-mix(in srgb,var(--utama) 8%,var(--gelap));margin:1rem 0}
+.portal-akun strong{font-family:ui-monospace,monospace;letter-spacing:.02em}
+/* cards catch the light under the pointer */
+.karya.condong,.kartu.condong{transition:transform .08s ease-out,border-color .15s;background-image:radial-gradient(circle at var(--cahaya-x,50%) var(--cahaya-y,50%),color-mix(in srgb,var(--terang) 10%,transparent),transparent 60%)}
+/* a painting on a dark wall */
+.bisa-perbesar{cursor:zoom-in}
+.layar-penuh{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(0,0,0,.92);cursor:zoom-out;animation:muncul .2s ease-out}
+.layar-penuh img{max-width:94vw;max-height:92vh;box-shadow:0 30px 80px rgba(0,0,0,.6);border-radius:4px}
+.layar-penuh .tutup{position:absolute;top:1rem;right:1.2rem;font-size:2rem;line-height:1;background:none;border:0;color:#fff;cursor:pointer}
+@keyframes muncul{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.layar-penuh{animation:none}}

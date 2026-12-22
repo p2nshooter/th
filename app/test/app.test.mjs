@@ -144,6 +144,22 @@ test('paintings: only painted numbers are shown, each with its own painting and 
   assert.ok(!JSON.stringify(meta2).includes('Class'));
 });
 
+test('Member Portal and no buyback anywhere on a th website', async () => {
+  for (const [jalur, kata] of [['/member', 'Koleksi Saya'], ['/en/member', 'My Collection']]) {
+    const html = await (await worker.fetch(new Request(`https://5th.my.id${jalur}`), {})).text();
+    assert.ok(html.includes('data-portal') && html.includes(kata) && html.includes('data-masuk'), jalur);
+  }
+  const rumah = await (await worker.fetch(new Request('https://5th.my.id/'), {})).text();
+  assert.ok(rumah.includes('class="nav-member" href="/member"'));
+  // owner, 22 Dec 2026: th websites are NFT galleries only; no buyback wording or feature
+  for (const d of ['1th.my.id', '5th.my.id', '9th.my.id']) {
+    for (const jalur of ['/', '/en/', '/galeri/2', '/aula/12', '/mahakarya', '/member', '/en/member', `/nft/${nomorAula(12, 3)}/lihat`, `/nft/${nomorAula(12, 3)}`, '/api/situs', '/kontrak.json']) {
+      const isi = await (await worker.fetch(new Request(`https://${d}${jalur}`), {})).text();
+      assert.doesNotMatch(isi, /buy ?back|beli kembali|rebuy|kasir|cashier/i, `${d}${jalur}`);
+    }
+  }
+});
+
 test('looks: the nine websites never share the same home look', async () => {
   const worker = (await import('../src/index.mjs')).default;
   const rupa = new Set();

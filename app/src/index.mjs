@@ -5,7 +5,7 @@
  */
 import ALAMAT from './alamat.json' with { type: 'json' };
 import { HARGA_USDC, gambarLukisan, gambarTunggu, hargaUsdc, letak, metadata, metadataKontrak, sah, situsDari } from './inti.mjs';
-import { beranda, halamanAula, halamanGaleri, halamanMahakarya, halamanNft, lambang } from './halaman.mjs';
+import { beranda, halamanAula, halamanGaleri, halamanMahakarya, halamanMember, halamanNft, lambang } from './halaman.mjs';
 
 const RPC = 'https://mainnet.base.org';
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
@@ -42,6 +42,42 @@ async function karya(env, s, n) {
   return svg(gambarLukisan(s, n, b64(new Uint8Array(await o.arrayBuffer()))), 'public, max-age=604800');
 }
 
+/** Member Portal: the works of this site a wallet holds now. Read from Base (Transfer events to the wallet since the
+ *  contracts went live, then ownerOf of each), so nothing about members is stored here. */
+const MULAI = 73737884; // block the nine contracts went live
+const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+async function rpc(method, params) {
+  const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.message || 'rpc');
+  return j.result;
+}
+async function log(kontrak, topik, dari, sampai, dalam = 0) {
+  try {
+    return await rpc('eth_getLogs', [{ address: kontrak, topics: topik, fromBlock: '0x' + dari.toString(16), toBlock: '0x' + sampai.toString(16) }]);
+  } catch (e) {
+    if (dalam > 8 || sampai <= dari) throw e;
+    const tengah = Math.floor((dari + sampai) / 2); // range too wide for the node: split it
+    return [...await log(kontrak, topik, dari, tengah, dalam + 1), ...await log(kontrak, topik, tengah + 1, sampai, dalam + 1)];
+  }
+}
+async function koleksi(env, s, kontrak, akun) {
+  if (!kontrak) return { akun, karya: [] };
+  const akhir = Number.parseInt(await rpc('eth_blockNumber', []), 16);
+  const masuk = await log(kontrak, [TRANSFER, null, '0x' + akun.slice(2).padStart(64, '0')], MULAI, akhir);
+  const calon = [...new Set(masuk.map((l) => BigInt(l.topics[3]).toString()))].map(Number).filter((n) => sah(n));
+  const karya = [];
+  for (const n of calon.slice(0, 500)) {
+    try {
+      const p = await rpc('eth_call', [{ to: kontrak, data: '0x6352211e' + BigInt(n).toString(16).padStart(64, '0') }, 'latest']);
+      if (('0x' + p.slice(-40)).toLowerCase() !== akun) continue;
+      const c = await cerita(env, s, n);
+      karya.push({ nomor: n, judul: c?.judul_id ?? null, judul_en: c?.judul_en ?? null });
+    } catch { /* not minted or moved on */ }
+  }
+  return { akun, karya: karya.sort((a, b) => a.nomor - b.nomor) };
+}
+
 export const kontrakSitus = (s) => (ALAMAT.aktif ? ALAMAT.situs?.[s.domain] ?? null : null);
 
 export default {
@@ -58,6 +94,10 @@ export default {
     if (jalur === '/') return html(beranda(s, lang, kontrak, await katalog(env, s)));
     if ((m = jalur.match(/^\/galeri\/(10|[1-9])$/))) return html(halamanGaleri(s, lang, Number(m[1]), await katalog(env, s)));
     if ((m = jalur.match(/^\/aula\/(\d{1,2})$/))) return html(halamanAula(s, lang, Number(m[1]), await katalog(env, s)));
+    if (jalur === '/member') return html(halamanMember(s, lang, kontrak));
+    if ((m = jalur.match(/^\/api\/koleksi\/(0x[0-9a-fA-F]{40})$/))) {
+      try { return json(await koleksi(env, s, kontrak, m[1].toLowerCase()), 200, 'public, max-age=30'); } catch { return json({ error: 'rantai' }, 503, 'no-store'); }
+    }
     if (jalur === '/mahakarya') return html(halamanMahakarya(s, lang, await katalog(env, s)));
     if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/)) && sah(Number(m[1]))) return html(halamanNft(s, lang, Number(m[1]), kontrak, await cerita(env, s, Number(m[1]))));
     if ((m = jalur.match(/^\/nft\/(\d{1,10})$/)) && sah(Number(m[1]))) return json(metadata(s, Number(m[1]), { kontrak, cerita: await cerita(env, s, Number(m[1])) }), 200, 'public, max-age=3600');
