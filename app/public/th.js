@@ -30,7 +30,7 @@
     const ada = await rpc(nomor.map((n) => [s.kontrak, `0xcf23e1d4${uint(n)}`]));
     nomor.forEach((n, i) => {
       const terjual = ada[i] && BigInt(ada[i]) !== 0n;
-      document.querySelectorAll(`.karya[data-nomor="${n}"] .status`).forEach((el) => { el.textContent = terjual ? T('Terjual', 'Sold') : T('Tersedia', 'Available'); el.dataset.terjual = terjual ? '1' : '0'; });
+      document.querySelectorAll(`.karya[data-nomor="${n}"] .status`).forEach((el) => { el.textContent = terjual ? T('Terjual', 'Sold out') : T('Tersedia', 'Available'); el.dataset.terjual = terjual ? '1' : '0'; });
     });
     const el = document.querySelector('.pemilik[data-nomor]');
     if (el) {
@@ -39,7 +39,8 @@
       if (o && o.length >= 66) {
         const a = `0x${o.slice(-40)}`;
         el.innerHTML = `<a href="https://basescan.org/token/${s.kontrak}?a=${n}" rel="noopener">${a.slice(0, 6)}…${a.slice(-4)}</a>`;
-        document.querySelector('.beli')?.setAttribute('hidden', '');
+        const kotak = document.querySelector('.beli');
+        if (kotak) kotak.outerHTML = `<p class="terjual">${T('Terjual', 'Sold out')}</p>`;
       } else el.textContent = T('Belum dimiliki', 'Not owned yet');
     }
   }
@@ -65,15 +66,9 @@
     }
     throw new Error(T('Transaksi belum terkonfirmasi. Periksa dompet Anda.', 'Transaction not confirmed yet. Check your wallet.'));
   }
-  function dataBeli(k, sig) {
-    // beli((address,address,uint256,uint256,bool,uint16,uint16,bool,uint64,uint256),bytes)
-    const tuple = [addr(k.pembeli), addr(k.galeri), uint(k.nomor), uint(k.harga), uint(k.eth ? 1 : 0), uint(k.g), uint(k.v), uint(k.gift ? 1 : 0), uint(k.batas), uint(k.nonce)].join('');
-    const s = sig.replace(/^0x/, '');
-    const off = uint(32 * 11);
-    const panjang = uint(s.length / 2);
-    const isi = s.padEnd(Math.ceil(s.length / 64) * 64, '0');
-    return `0xe238f58d${tuple}${off}${panjang}${isi}`;
-  }
+  // beli(uint256[]) / beliEth(uint256[]) with one number
+  const SEL = { beli: '0x17a2403e', beliEth: '0xca74e1ce', hargaEth: '0xb6212ec2' };
+  const dataBeli = (sel, n) => `${sel}${uint(32)}${uint(1)}${uint(n)}`;
 
   async function beli(tombol) {
     const kotak = tombol.closest('.beli');
@@ -82,23 +77,30 @@
     kotak.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
       const mata = tombol.dataset.mata;
+      const s = await situs();
+      if (!s.kontrak) throw new Error(T('Penjualan belum dibuka.', 'Sales are not open yet.'));
+      const n = Number(kotak.dataset.nomor);
       const { eth, akun } = await dompet();
-      tulis(T('Meminta harga…', 'Getting the price…'));
-      const r = await fetch('/api/kutipan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pembeli: akun, nomor: Number(kotak.dataset.nomor), mata }) });
-      const q = await r.json();
-      if (!r.ok) throw new Error(q.galat || 'error');
-      const k = q.kutipan;
+      const tx = { from: akun, to: s.kontrak };
       if (mata === 'usdc') {
-        const [izin] = await rpc([[q.usdc, `0xdd62ed3e${addr(akun)}${addr(q.kas)}`]]);
-        if (!izin || BigInt(izin) < BigInt(k.harga)) {
-          tulis(T('Setujui pembayaran USDC di dompet Anda…', 'Approve the USDC payment in your wallet…'));
-          const h = await eth.request({ method: 'eth_sendTransaction', params: [{ from: akun, to: q.usdc, data: `0x095ea7b3${addr(q.kas)}${uint(k.harga)}` }] });
+        const harga = BigInt(s.hargaUsdc);
+        const [izin] = await rpc([[s.usdc, `0xdd62ed3e${addr(akun)}${addr(s.kontrak)}`]]);
+        if (!izin || BigInt(izin) < harga) {
+          tulis(T('Setujui pembayaran 10 USDC di dompet Anda…', 'Approve the 10 USDC payment in your wallet…'));
+          const h = await eth.request({ method: 'eth_sendTransaction', params: [{ from: akun, to: s.usdc, data: `0x095ea7b3${addr(s.kontrak)}${uint(harga)}` }] });
           await tunggu(eth, h);
         }
+        tx.data = dataBeli(SEL.beli, n);
+        tulis(T('Konfirmasi pembayaran 10 USDC di dompet Anda…', 'Confirm the payment of 10 USDC in your wallet…'));
+      } else {
+        tulis(T('Membaca harga ETH…', 'Reading the ETH price…'));
+        const [h] = await rpc([[s.kontrak, SEL.hargaEth]]);
+        if (!h) throw new Error(T('Harga ETH belum tersedia, coba lagi sebentar.', 'The ETH price is not available, please try again shortly.'));
+        const kirim = (BigInt(h) * 101n) / 100n; // 1 % margin for price moves; the contract returns any surplus
+        tx.data = dataBeli(SEL.beliEth, n);
+        tx.value = `0x${kirim.toString(16)}`;
+        tulis(T(`Konfirmasi ${(Number(kirim) / 1e18).toFixed(6)} ETH di dompet Anda (kelebihan dikembalikan)…`, `Confirm ${(Number(kirim) / 1e18).toFixed(6)} ETH in your wallet (any surplus is returned)…`));
       }
-      tulis(mata === 'eth' ? T(`Konfirmasi pembayaran ${(Number(k.harga) / 1e18).toFixed(6)} ETH di dompet Anda…`, `Confirm the payment of ${(Number(k.harga) / 1e18).toFixed(6)} ETH in your wallet…`) : T(`Konfirmasi pembayaran ${(Number(k.harga) / 1e6).toLocaleString('id-ID')} USDC di dompet Anda…`, `Confirm the payment of ${(Number(k.harga) / 1e6).toLocaleString('en-US')} USDC in your wallet…`));
-      const tx = { from: akun, to: q.kas, data: dataBeli(k, q.tandaTangan) };
-      if (mata === 'eth') tx.value = `0x${BigInt(k.harga).toString(16)}`;
       const h = await eth.request({ method: 'eth_sendTransaction', params: [tx] });
       tulis(T('Menunggu konfirmasi jaringan…', 'Waiting for the network…'));
       await tunggu(eth, h);

@@ -3,10 +3,12 @@ pragma solidity 0.8.28;
 
 import {ERC721} from "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import {ERC2981} from "@openzeppelin/contracts/token/common/ERC2981.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
-interface IKasPindah {
-    function pindah(address dari, address ke, uint256 nomor) external;
+interface IHargaEth {
+    function decimals() external view returns (uint8);
+    function latestRoundData() external view returns (uint80, int256, uint256, uint256, uint80);
 }
 
 /**
@@ -16,12 +18,10 @@ interface IKasPindah {
  *   - regular NFT: number = hall index (0–99) × 10,000,000 + sequence (0–9,999,999); gallery = hall index / 10 + 1,
  *     hall within the gallery = hall index % 10 + 1;
  *   - Masterpiece: number = 1,000,000,000 + Masterpiece number (1–100).
- *  Any other number is refused, so no hall can hold more than 10,000,000 NFTs and the Masterpiece gallery no more than 100.
- *  NFTs are minted only when bought (lazy mint), by the treasury contract (Kas) in the same transaction as the payment, so
- *  the first price is recorded there for good. Every transfer — marketplace or wallet to wallet — is reported to the Kas,
- *  which keeps the holder number (Address 1–4) and the buyback right; the report cannot be skipped and the Kas never
- *  refuses a transfer. Nothing in this contract can be changed after deployment: no owner, no admin, no upgrade, and the
- *  royalty is fixed at 2.5 %.
+ *  Any other number is refused. Every NFT has one fixed price (HARGA, in USD with 6 decimals), paid on Base in USDC or in
+ *  ETH at the Chainlink ETH/USD price of that moment; the payment goes straight to the payee in the same transaction as
+ *  the mint, so the contract never holds money. An NFT exists only once it is bought, so "sold" = `ada(nomor)`.
+ *  Nothing can be changed after deployment: no owner, no admin, no upgrade, no buyback, royalty fixed at 2.5 %.
  */
 contract ThSitus721 is ERC721, ERC2981 {
     using Strings for uint256;
@@ -31,31 +31,42 @@ contract ThSitus721 is ERC721, ERC2981 {
     uint256 public constant AWAL_MAHAKARYA = 1_000_000_000;
     uint256 public constant JUMLAH_MAHAKARYA = 100;
     uint96 public constant ROYALTI_BPS = 250;
+    /// @notice An ETH/USD price older than this is refused (the Base feed updates at least every 20 minutes).
+    uint256 public constant UMUR_HARGA_MAKS = 1 hours;
 
-    address public immutable KAS;
+    /// @notice Receives every payment and the royalty (fixed for good).
+    address public immutable PENERIMA;
+    IERC20 public immutable USDC;
+    IHargaEth public immutable HARGA_ETH;
+    /// @notice Price of every NFT in USD, 6 decimals (10_000_000 = $10).
+    uint256 public immutable HARGA;
     /// @notice The website this contract belongs to, e.g. "1th.my.id" (fixed for good).
     string public situs;
-    string private _dasar;
-    string private _kontrak;
 
-    error BukanKas();
+    event Dibeli(uint256 indexed nomor, address indexed pembeli, bool eth, uint256 dibayar);
+
     error NomorTidakSah();
+    error HargaEthTidakSah();
+    error EthKurang();
+    error KirimEthGagal();
+    error Kosong();
+    error UsdcGagal();
 
     constructor(
         string memory nama,
-        string memory simbol,
         string memory situs_,
-        string memory dasarURI,
-        string memory kontrakURI_,
-        address kas,
-        address penerimaRoyalti
-    ) ERC721(nama, simbol) {
-        require(kas != address(0) && penerimaRoyalti != address(0) && bytes(situs_).length > 0, "config");
-        KAS = kas;
+        address penerima,
+        address usdc,
+        address feed,
+        uint256 harga
+    ) ERC721(nama, "") {
+        require(penerima != address(0) && usdc != address(0) && feed != address(0) && harga > 0 && bytes(situs_).length > 0, "config");
+        PENERIMA = penerima;
+        USDC = IERC20(usdc);
+        HARGA_ETH = IHargaEth(feed);
+        HARGA = harga;
         situs = situs_;
-        _dasar = dasarURI;
-        _kontrak = kontrakURI_;
-        _setDefaultRoyalty(penerimaRoyalti, ROYALTI_BPS);
+        _setDefaultRoyalty(penerima, ROYALTI_BPS);
     }
 
     /// @notice True for every number this website can ever issue.
@@ -63,19 +74,46 @@ contract ThSitus721 is ERC721, ERC2981 {
         return nomor < AWAL_MAHAKARYA || (nomor > AWAL_MAHAKARYA && nomor <= AWAL_MAHAKARYA + JUMLAH_MAHAKARYA);
     }
 
-    /// @notice Where a number belongs: (true, 0, n) for Masterpiece n; (false, gallery 1–10, hall 1–10) for a regular NFT.
-    function letak(uint256 nomor) external pure returns (bool mahakarya, uint256 galeri, uint256 aula, uint256 urut) {
-        if (!sah(nomor)) revert NomorTidakSah();
-        if (nomor > AWAL_MAHAKARYA) return (true, 0, 0, nomor - AWAL_MAHAKARYA);
-        uint256 a = nomor / PER_AULA;
-        return (false, a / 10 + 1, a % 10 + 1, nomor % PER_AULA);
+    /// @notice Price of one NFT in wei now (rounded up), from the Chainlink ETH/USD feed on Base.
+    function hargaEth() public view returns (uint256) {
+        (, int256 usd, , uint256 waktu, ) = HARGA_ETH.latestRoundData();
+        if (usd <= 0 || waktu > block.timestamp || block.timestamp - waktu > UMUR_HARGA_MAKS) revert HargaEthTidakSah();
+        uint256 d = HARGA_ETH.decimals();
+        // HARGA (USD, 6 decimals) × 10^18 wei × 10^d / (usd × 10^6)
+        uint256 pembilang = HARGA * 1e18 * (10 ** d);
+        uint256 penyebut = uint256(usd) * 1e6;
+        return (pembilang + penyebut - 1) / penyebut;
     }
 
-    /// @notice Mints `nomor` to `ke`; only the Kas, after the buyer has paid in the same transaction.
-    function cetak(address ke, uint256 nomor) external {
-        if (msg.sender != KAS) revert BukanKas();
-        if (!sah(nomor)) revert NomorTidakSah();
-        _mint(ke, nomor);
+    /// @notice Buys NFTs with USDC (approve HARGA × count first). Each must be valid and not yet sold.
+    function beli(uint256[] calldata nomor) external {
+        uint256 n = _cetakSemua(nomor, false);
+        if (!USDC.transferFrom(msg.sender, PENERIMA, HARGA * n)) revert UsdcGagal();
+    }
+
+    /// @notice Buys NFTs with ETH: send at least `hargaEth() × count`; anything above is returned in the same transaction.
+    function beliEth(uint256[] calldata nomor) external payable {
+        uint256 wajib = hargaEth() * nomor.length;
+        if (msg.value < wajib) revert EthKurang();
+        _cetakSemua(nomor, true);
+        _kirim(PENERIMA, wajib);
+        if (msg.value > wajib) _kirim(msg.sender, msg.value - wajib);
+    }
+
+    function _cetakSemua(uint256[] calldata nomor, bool eth) private returns (uint256) {
+        if (nomor.length == 0) revert Kosong();
+        uint256 satuan = eth ? hargaEth() : HARGA;
+        for (uint256 i = 0; i < nomor.length; i++) {
+            if (!sah(nomor[i])) revert NomorTidakSah();
+            _mint(msg.sender, nomor[i]); // plain mint: no callback; reverts when already sold
+            emit Dibeli(nomor[i], msg.sender, eth, satuan);
+        }
+        return nomor.length;
+    }
+
+    function _kirim(address ke, uint256 jumlah) private {
+        (bool ok, ) = payable(ke).call{value: jumlah}("");
+        if (!ok) revert KirimEthGagal();
     }
 
     function ada(uint256 nomor) external view returns (bool) {
@@ -84,16 +122,16 @@ contract ThSitus721 is ERC721, ERC2981 {
 
     function tokenURI(uint256 nomor) public view override returns (string memory) {
         _requireOwned(nomor);
-        return string.concat(_dasar, nomor.toString());
+        return string.concat("https://", situs, "/nft/", nomor.toString());
     }
 
     function contractURI() external view returns (string memory) {
-        return _kontrak;
+        return string.concat("https://", situs, "/kontrak.json");
     }
 
-    function _update(address to, uint256 nomor, address auth) internal override returns (address from) {
-        from = super._update(to, nomor, auth);
-        IKasPindah(KAS).pindah(from, to, nomor);
+    /// @notice The symbol equals the name (stored once).
+    function symbol() public view override returns (string memory) {
+        return name();
     }
 
     function supportsInterface(bytes4 id) public view override(ERC721, ERC2981) returns (bool) {

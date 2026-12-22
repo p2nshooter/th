@@ -25,7 +25,8 @@ h2{color:var(--utama);font-size:1.35rem;margin-top:2.2rem}
 .kartu.lebar div{padding:1rem}
 .karya span{display:block;padding:.25rem .5rem;font-size:.82rem}
 .karya .status{font-size:.78rem;opacity:.85}
-.karya .status[data-terjual="1"]{color:var(--aksen)}
+.karya .status[data-terjual="1"]{color:var(--gelap);background:var(--aksen);padding:.1rem .45rem;border-radius:999px;font-weight:600;opacity:1}
+.terjual{display:inline-block;margin-top:1rem;padding:.4rem 1rem;border-radius:999px;background:var(--aksen);color:var(--gelap);font-weight:700;letter-spacing:.04em}
 .kecil{font-size:.85rem;opacity:.8}
 .catatan{margin-top:2.5rem;padding:1rem 1.2rem;border-left:3px solid var(--utama);background:color-mix(in srgb,var(--terang) 5%,var(--gelap));border-radius:0 10px 10px 0}
 .rinci{display:grid;gap:1.6rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}

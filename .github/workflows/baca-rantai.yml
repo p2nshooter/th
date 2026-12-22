@@ -1,0 +1,22 @@
+name: th — read chain snapshot (read-only)
+on:
+  push:
+    branches: [claude/th-uji-buyback]
+    paths: [contracts/scripts/baca-rantai.*, .github/workflows/baca-rantai.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci || npm install
+      - run: node scripts/baca-rantai.mjs

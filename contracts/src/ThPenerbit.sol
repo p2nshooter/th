@@ -8,40 +8,35 @@ interface IKasPemilik {
 }
 
 /**
- * @title ThPenerbit — deploys the nine th website contracts in ONE transaction (owner, 22 Dec 2026: "sekaligus, sekali run").
- * @notice Its constructor creates ThSitus721 for 1th.my.id … 9th.my.id, each tied to the treasury Kas v3 and paying its
- *  royalty to the treasury's OWNER (read from the treasury, never typed in). It is sent through the deterministic deployment
- *  proxy with a fixed salt, so its address — and therefore the nine website addresses (its nonces 1–9) — are known before
- *  anyone sends it, whoever pays the gas. It holds no funds and has no functions besides reading the list.
+ * @title ThPenerbit — deploys th website contracts (two deployers cover all nine, in one run) (owner, 22 Dec 2026: "sekaligus, sekali run";
+ *  "harganya $10 semuanya, usdc/eth base, buybacknya non aktifin").
+ * @notice Its constructor creates ThSitus721 for the websites dari…sampai. Each sells every NFT at the same fixed price in USDC
+ *  or ETH and pays the AXTO OWNER wallet directly; that wallet is read from the treasury contract on chain, never typed in.
+ *  It is sent through the deterministic deployment proxy with a fixed salt, so its address — and the website addresses
+ *  (its nonces 1, 2, …) — are known before anyone sends it, whoever pays the gas. It holds no funds.
  */
 contract ThPenerbit {
-    address public immutable KAS;
-    address[9] public situs;
+    address[] public situs;
 
     event Terbit(uint256 indexed ke, string domain, address kontrak);
 
-    constructor(address kas) {
-        KAS = kas;
+    /// @param dari first website number (1–9); @param sampai last website number (dari–9). Two deployers (1–5, 6–9) keep each
+    ///  transaction far under the 16,777,216 gas per transaction cap; both go out in the same run.
+    constructor(address kas, address usdc, address hargaEth, uint256 harga, uint256 dari, uint256 sampai) {
         address pemilik = IKasPemilik(kas).OWNER();
-        require(pemilik != address(0), "kas");
+        require(pemilik != address(0) && dari >= 1 && dari <= sampai && sampai <= 9, "config");
         string[9] memory nama = ["AURELITH", "VERDANTIA", "TEMPORAYA", "ARKAVIA", "SONORIA", "LUMENARA", "KULTURAVA", "ASTRAVERA", "ETHEREON"];
-        for (uint256 i = 0; i < 9; i++) {
+        for (uint256 i = dari - 1; i < sampai; i++) {
             string memory domain = string.concat(_angka(i + 1), "th.my.id");
             ThSitus721 c = new ThSitus721(
-                nama[i],
-                nama[i],
-                domain,
-                string.concat("https://", domain, "/nft/"),
-                string.concat("https://", domain, "/kontrak.json"),
-                kas,
-                pemilik
+                nama[i], domain, pemilik, usdc, hargaEth, harga
             );
-            situs[i] = address(c);
+            situs.push(address(c));
             emit Terbit(i + 1, domain, address(c));
         }
     }
 
-    function semua() external view returns (address[9] memory) {
+    function semua() external view returns (address[] memory) {
         return situs;
     }
 
