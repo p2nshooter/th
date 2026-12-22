@@ -1,0 +1,14 @@
+{
+  "catatan": "The nine th websites and their NFT contracts (Master v2 B.1 §3). One website = one contract. Names are fixed for good at deployment.",
+  "situs": [
+    { "domain": "1th.my.id", "nama": "AURELITH", "simbol": "AURELITH", "tagline": "The Eternal Museum of Digital Art" },
+    { "domain": "2th.my.id", "nama": "VERDANTIA", "simbol": "VERDANTIA", "tagline": "The Living Wonders of Nature" },
+    { "domain": "3th.my.id", "nama": "TEMPORAYA", "simbol": "TEMPORAYA", "tagline": "Timeless Civilizations & Human Heritage" },
+    { "domain": "4th.my.id", "nama": "ARKAVIA", "simbol": "ARKAVIA", "tagline": "Architecture Beyond Time" },
+    { "domain": "5th.my.id", "nama": "SONORIA", "simbol": "SONORIA", "tagline": "The Eternal Universe of Sound" },
+    { "domain": "6th.my.id", "nama": "LUMENARA", "simbol": "LUMENARA", "tagline": "Knowledge That Lives Forever" },
+    { "domain": "7th.my.id", "nama": "KULTURAVA", "simbol": "KULTURAVA", "tagline": "The Heritage of Human Creativity" },
+    { "domain": "8th.my.id", "nama": "ASTRAVERA", "simbol": "ASTRAVERA", "tagline": "Beyond the Boundaries of the Universe" },
+    { "domain": "9th.my.id", "nama": "ETHEREON", "simbol": "ETHEREON", "tagline": "The Art of Imagination & Beyond" }
+  ]
+}
