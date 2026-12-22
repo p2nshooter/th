@@ -11,7 +11,8 @@ import DUNIA from '../../app/src/dunia.json' with { type: 'json' };
 const ACC = process.env.CLOUDFLARE_ACCOUNT_ID;
 const H = { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL, 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY };
 const CF = `https://api.cloudflare.com/client/v4/accounts/${ACC}/r2/buckets/th-karya`;
-const RPC = process.env.BASE_RPC || 'https://mainnet.base.org';
+const RPC = (process.env.BASE_RPC || 'https://base-rpc.publicnode.com,https://base.drpc.org,https://mainnet.base.org,https://1rpc.io/base').split(',');
+let giliran = 0;
 const AWAL = 73737884;
 const ringkas = [];
 const tulis = (s) => { console.log(s); ringkas.push(s); };
@@ -31,10 +32,10 @@ async function daftar(prefix) {
 }
 async function rpc(method, params) {
   for (let i = 0; ; i++) {
-    const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    const r = await fetch(RPC[giliran++ % RPC.length], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
     const j = await r.json().catch(() => null);
     if (j && 'result' in j) return j.result;
-    if (i >= 4) throw new Error(j?.error?.message || `rpc ${r.status}`);
+    if (i >= 11) throw new Error(j?.error?.message || `rpc ${r.status}`);
     await new Promise((s) => setTimeout(s, 1500 * (i + 1)));
   }
 }
@@ -61,13 +62,13 @@ for (const d of DUNIA) {
   } catch { /* none */ }
   let jual = 0;
   const kontrak = ALAMAT.situs?.[d.domain];
-  if (kontrak) {
+  if (kontrak) try {
     for (let a = AWAL; a <= sekarang; a += 9000) {
       const logs = await rpc('eth_getLogs', [{ address: kontrak, topics: [TRANSFER, NOL], fromBlock: '0x' + a.toString(16), toBlock: '0x' + Math.min(a + 8999, sekarang).toString(16) }]);
       jual += logs.length;
     }
-  }
-  total = { kat: total.kat + kat, besar: total.besar + besar, kecil: total.kecil + kecil, cerita: total.cerita + cerita, ukuran: total.ukuran + ukuran, jual: total.jual + jual };
+  } catch (e) { jual = `? (${String(e.message).slice(0, 40)})`; }
+  total = { kat: total.kat + kat, besar: total.besar + besar, kecil: total.kecil + kecil, cerita: total.cerita + cerita, ukuran: total.ukuran + ukuran, jual: typeof jual === 'number' ? total.jual + jual : total.jual };
   tulis(`| ${d.domain} (${d.brand}) | ${kat} | ${besar} | ${kecil} | ${cerita} | ${MB(ukuran)} | ${jual} |`);
 }
 tulis(`| **Jumlah** | **${total.kat}** | **${total.besar}** | **${total.kecil}** | **${total.cerita}** | **${MB(total.ukuran)}** | **${total.jual}** |`);
