@@ -9,7 +9,10 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import DUNIA from '../../app/src/dunia.json' with { type: 'json' };
 import { letak } from '../../app/src/inti.mjs';
-import { putaran, EMBER } from './lukis.mjs';
+import { putaran, EMBER, LAJUR_KAGGLE, kunciAntrean } from './lukis.mjs';
+
+const LAJUR = Number(process.env.LAJUR || 1);
+const ANTREAN = kunciAntrean(LAJUR);
 
 const ACC = process.env.CLOUDFLARE_ACCOUNT_ID;
 const H = { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL, 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY };
@@ -28,22 +31,30 @@ async function simpan(k, isi, jenis) {
 const adaDi = (kat, n) => { const l = letak(n); return l.mahakarya ? kat.mahakarya.includes(n) : (kat.aula[String(l.indeks)] ?? []).includes(n); };
 const kunciJudul = (dom, g) => `judul/${dom}/g${g === 'm' ? 'm' : g + 1}.json`;
 
-/** adds numbers to a site's catalogue, re-reading it first so the other lane's additions are kept */
+/** adds numbers to a site's catalogue, re-reading it first so the other lanes' additions are kept; reads it back and
+ *  tries again when another lane wrote at the same moment */
 export async function tambahKatalog(dom, nomor) {
-  const kat = await ambilJson(`katalog/${dom}.json`, { aula: {}, mahakarya: [] });
-  for (const n of nomor) {
-    if (adaDi(kat, n)) continue;
-    const l = letak(n);
-    if (l.mahakarya) kat.mahakarya.push(n); else (kat.aula[String(l.indeks)] ??= []).push(n);
+  for (let coba = 0; coba < 6; coba++) {
+    const kat = await ambilJson(`katalog/${dom}.json`, { aula: {}, mahakarya: [] });
+    let kurang = 0;
+    for (const n of nomor) {
+      if (adaDi(kat, n)) continue;
+      const l = letak(n);
+      if (l.mahakarya) kat.mahakarya.push(n); else (kat.aula[String(l.indeks)] ??= []).push(n);
+      kurang++;
+    }
+    if (!kurang) return;
+    await simpan(`katalog/${dom}.json`, JSON.stringify(kat), 'application/json');
+    await new Promise((x) => setTimeout(x, 1500 + Math.random() * 2500));
   }
-  await simpan(`katalog/${dom}.json`, JSON.stringify(kat), 'application/json');
+  throw new Error(`catalogue of ${dom} kept changing; numbers not all saved`);
 }
 
 async function siapkan(jumlah, keluar) {
   const kat = {};
   for (const d of DUNIA) kat[d.domain] = await ambilJson(`katalog/${d.domain}.json`, { aula: {}, mahakarya: [] });
-  const jalan = await ambilJson('antrean/kaggle.json', { nomor: [] });
-  const sibuk = new Set(jalan.nomor.map(([d, n]) => `${d}|${n}`));
+  const sibuk = new Set();
+  for (const l of LAJUR_KAGGLE) for (const [d, n] of (await ambilJson(kunciAntrean(l), { nomor: [] })).nomor) sibuk.add(`${d}|${n}`);
   const kerja = [];
   const judul = new Map();
   luar: for (let r = 0; r < 100_000; r++) {
@@ -62,8 +73,8 @@ async function siapkan(jumlah, keluar) {
   }
   const kode = readFileSync(new URL('./kaggle/kerja.py', import.meta.url), 'utf8').replace('__JOBS__', JSON.stringify(kerja).replace(/'''/g, '')).replace('__BATAS_DETIK__', String(Number(process.env.BATAS_DETIK || 5 * 3600)));
   writeFileSync(keluar, kode);
-  await simpan('antrean/kaggle.json', JSON.stringify({ mulai: new Date().toISOString(), nomor: kerja.map((k) => [k.domain, k.n]) }), 'application/json');
-  log(`kernel prepared with ${kerja.length} works (${[...new Set(kerja.map((k) => k.domain))].join(', ')})`);
+  await simpan(ANTREAN, JSON.stringify({ mulai: new Date().toISOString(), nomor: kerja.map((k) => [k.domain, k.n]) }), 'application/json');
+  log(`lane ${LAJUR}: kernel prepared with ${kerja.length} works (${[...new Set(kerja.map((k) => k.domain))].join(', ')})`);
 }
 
 async function unggah(dir) {
@@ -96,8 +107,8 @@ async function unggah(dir) {
       log(`${dom}: ${baru.length} new works`);
     }
   }
-  await simpan('antrean/kaggle.json', JSON.stringify({ nomor: [] }), 'application/json');
-  log(`uploaded ${jadi} works from Kaggle`);
+  await simpan(ANTREAN, JSON.stringify({ nomor: [] }), 'application/json');
+  log(`lane ${LAJUR}: uploaded ${jadi} works from Kaggle`);
 }
 
 const [, , mode, a, b] = process.argv;
