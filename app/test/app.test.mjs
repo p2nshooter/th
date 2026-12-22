@@ -98,3 +98,17 @@ test('no quote before the contract is live', async () => {
   const r = await worker.fetch(new Request('https://1th.my.id/api/kutipan', { method: 'POST', body: '{}' }), {});
   assert.equal(r.status, 409);
 });
+
+test('deploy page: selectors match the contract functions, plan holds nine websites and the axto galleries', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../public/terbit/terbit.js', import.meta.url), 'utf8');
+  const sel = JSON.parse(src.match(/const sel = (\{[^}]*\})/)[1].replace(/'/g, '"').replace(/(\w+):/g, '"$1":'));
+  const sig = { OWNER: 'OWNER()', MUSEUM: 'MUSEUM()', BUYBACK: 'BUYBACK()', galeri: 'galeri(address)', isApprovedForAll: 'isApprovedForAll(address,address)', allowance: 'allowance(address,address)', daftarGaleri: 'daftarGaleri(address)', setApprovalForAll: 'setApprovalForAll(address,bool)', approve: 'approve(address,uint256)' };
+  for (const [k, s] of Object.entries(sig)) assert.equal(sel[k], ethers.id(s).slice(0, 10), k);
+  const r = JSON.parse(fs.readFileSync(new URL('../public/terbit/rencana.json', import.meta.url), 'utf8'));
+  assert.equal(r.th.length, 9);
+  assert.equal(r.axto.length, 8);
+  assert.equal(r.penerbit, ethers.getCreate2Address(r.proxy, r.salt, ethers.keccak256(ethers.dataSlice(r.data, 32))));
+  r.th.forEach((s, i) => assert.equal(s.alamat, ethers.getCreateAddress({ from: r.penerbit, nonce: i + 1 })));
+  assert.doesNotMatch(src, /privateKey|mnemonic|seed/i);
+});

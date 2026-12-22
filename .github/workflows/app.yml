@@ -47,9 +47,11 @@ jobs:
       - name: Smoke test
         if: github.event_name != 'pull_request'
         run: |
+          # a fresh workers.dev deployment can answer 404 for a few seconds
+          for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/?situs=1th.my.id")" = 200 ] && break; sleep 3; done
           gagal=0
           for d in 1th 2th 3th 4th 5th 6th 7th 8th 9th; do
-            for p in "/" "/en/" "/galeri/1" "/aula/0" "/mahakarya" "/nft/5" "/nft/5/lihat" "/gambar/5.svg" "/kontrak.json" "/th.css" "/th.js" "/api/sehat"; do
+            for p in "/" "/en/" "/galeri/1" "/aula/0" "/mahakarya" "/nft/5" "/nft/5/lihat" "/gambar/5.svg" "/kontrak.json" "/th.css" "/th.js" "/api/sehat" "/terbit/" "/terbit/rencana.json"; do
               c=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p?situs=$d.my.id")
               [ "$c" = 200 ] || { echo "::error::$d.my.id$p → $c"; gagal=1; }
             done

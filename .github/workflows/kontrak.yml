@@ -3,7 +3,7 @@ name: kontrak th (uji)
 # Compiles the th contracts and runs their tests on every change to contracts/. Uses no secret and sends nothing.
 on:
   pull_request:
-    paths: [contracts/**, .github/workflows/kontrak.yml]
+    paths: [contracts/**, app/public/terbit/**, .github/workflows/kontrak.yml]
   push:
     branches: [main]
     paths: [contracts/**]
