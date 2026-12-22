@@ -3,13 +3,27 @@
 import json, os, re, sys, tempfile, time
 from pathlib import Path
 code, out = sys.argv[1], sys.argv[2]
-m = re.search(r'KGAT_[A-Za-z0-9]+', os.environ.get('KAGGLE_API_TOKEN', ''))
-if os.environ.get('KAGGLE_USERNAME') and os.environ.get('KAGGLE_KEY'):
-    os.environ.pop('KAGGLE_API_TOKEN', None)  # owner, 22 Dec 2026: th's own account is set as username + key; that pair wins
-elif m: os.environ['KAGGLE_API_TOKEN'] = m.group(0)
-else: os.environ.pop('KAGGLE_API_TOKEN', None)
+# Kaggle has two kinds of key: the newer API token (starts with KGAT_) and the older key that goes with a username.
+# Owner, 22 Dec 2026: an account may be set as username + key in either kind. Each way in is tried until one works.
+nama = os.environ.get('KAGGLE_USERNAME', '').strip(); kunci = os.environ.get('KAGGLE_KEY', '').strip()
+token_lain = os.environ.get('KAGGLE_API_TOKEN', '')
+for k in ('KAGGLE_USERNAME', 'KAGGLE_KEY', 'KAGGLE_API_TOKEN'): os.environ.pop(k, None)
+cara = []
+if nama and kunci and not kunci.startswith('KGAT_'): cara.append({'KAGGLE_USERNAME': nama, 'KAGGLE_KEY': kunci})
+for t in (kunci, token_lain):
+    m = re.search(r'KGAT_[A-Za-z0-9]+', t)
+    if m: cara.append({'KAGGLE_API_TOKEN': m.group(0)})
 from kaggle.api.kaggle_api_extended import KaggleApi
-api = KaggleApi(); api.authenticate(); user = api.get_config_value('username') or os.environ.get('KAGGLE_USERNAME', '')
+api = None; user = ''
+for c in cara:
+    for k in ('KAGGLE_USERNAME', 'KAGGLE_KEY', 'KAGGLE_API_TOKEN'): os.environ.pop(k, None)
+    os.environ.update(c)
+    try:
+        coba = KaggleApi(); coba.authenticate(); coba.kernels_list(mine=True, page_size=1)
+        api = coba; user = coba.get_config_value('username') or nama; break
+    except BaseException as e:
+        print(f'kaggle: one way in was refused ({type(e).__name__})', flush=True)
+if api is None: raise SystemExit('kaggle: this account\'s key was refused by Kaggle (check that the key is current)')
 if not user: raise SystemExit('kaggle: no account (KAGGLE_USERNAME + KAGGLE_KEY or KAGGLE_API_TOKEN missing)')
 import hashlib
 lajur = os.environ.get('LAJUR', '1')
