@@ -2,9 +2,9 @@ name: situs th (Worker)
 
 # The nine th websites as one Cloudflare Worker in THIS repository's own Cloudflare account (CLOUDFLARE_* secrets of
 # this repository only). Tests on every pull request; on main the Worker is published to workers.dev and checked there.
-# Domains (owner, 22 Dec 2026): 1th–9th.my.id move from the old static Pages projects to this Worker, one by one, each only
-# after the Worker answers for it; a domain that fails goes straight back to its Pages project (which is never deleted).
-# rebuy.my.id stays on its Pages project.
+# Domains (owner, 22 Dec 2026): 1th–9th.my.id are served by this Worker (moved from the old static Pages projects, which
+# axto's workflow now removes once each domain is proven on this Worker). A domain that fails here is reported, not moved back.
+# rebuy.my.id joins this repository later; until then it stays on axto's Pages.
 on:
   pull_request:
     paths: [app/**, ops/th/**, .github/workflows/app.yml]
@@ -88,8 +88,7 @@ jobs:
             d="${n}th.my.id"
             echo "::group::$d"
             if ! ZONA="$d" PROYEK="axto-${n}th" WORKER=th node ops/th/worker-domain.mjs; then
-              echo "::error::$d belum pindah ke Worker; dikembalikan ke Pages"
-              PAGES_PROYEK="axto-${n}th" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/ node ops/statis/pages.mjs domain || echo "::error::$d: kembali ke Pages juga gagal"
+              echo "::error::$d belum memakai Worker th"
               gagal=1
             fi
             echo "::endgroup::"
