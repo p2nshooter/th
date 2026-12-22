@@ -154,7 +154,7 @@ export function metadata(s, n, { kontrak = null, cerita = null } = {}) {
     { trait_type: 'Website', value: s.domain },
     { trait_type: 'Gallery', value: t.galeri },
     ...(l.mahakarya ? [{ trait_type: 'Collection', value: 'Masterpiece' }, { trait_type: 'Masterpiece', value: l.ke, display_type: 'number' }]
-      : [{ trait_type: 'Hall', value: t.aula }, { trait_type: 'Class', value: `Class ${KELAS[l.kelas].kode}` }, { trait_type: 'Serial', value: l.urut + 1, display_type: 'number' }]),
+      : [{ trait_type: 'Hall', value: t.aula }, { trait_type: 'Serial', value: l.urut + 1, display_type: 'number' }]),
     { trait_type: 'Price (USD)', value: Number(harga / USDC_DESIMAL), display_type: 'number' },
   ];
   return {
