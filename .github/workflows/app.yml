@@ -1,0 +1,59 @@
+name: situs th (Worker)
+
+# The nine th websites as one Cloudflare Worker in THIS repository's own Cloudflare account (CLOUDFLARE_* secrets of
+# this repository only). Tests on every pull request; on main the Worker is published to workers.dev and checked there.
+# The custom domains stay on the old static sites until the owner switches them (Master A.1 §8).
+on:
+  pull_request:
+    paths: [app/**, .github/workflows/app.yml]
+  push:
+    branches: [main]
+    paths: [app/**, .github/workflows/app.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-th
+  cancel-in-progress: false
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - name: Publish to workers.dev
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log | grep -vE 'key|token|secret' || true
+          url=$(grep -oE 'https://th\.[a-z0-9-]+\.workers\.dev' deploy.log | head -1)
+          [ -n "$url" ] || { echo "::error::deploy gagal atau URL workers.dev tidak ditemukan"; exit 1; }
+          echo "URL=$url" >> "$GITHUB_ENV"
+      - name: Smoke test
+        if: github.event_name != 'pull_request'
+        run: |
+          gagal=0
+          for d in 1th 2th 3th 4th 5th 6th 7th 8th 9th; do
+            for p in "/" "/en/" "/galeri/1" "/aula/0" "/mahakarya" "/nft/5" "/nft/5/lihat" "/gambar/5.svg" "/kontrak.json" "/th.css" "/th.js" "/api/sehat"; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p?situs=$d.my.id")
+              [ "$c" = 200 ] || { echo "::error::$d.my.id$p → $c"; gagal=1; }
+            done
+          done
+          curl -s "$URL/api/sehat?situs=1th.my.id"; echo
+          [ "$gagal" = 0 ] && echo "semua halaman 200"
+          exit $gagal

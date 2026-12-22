@@ -1,0 +1,11 @@
+# th: one Worker for the nine th websites (1th–9th.my.id). Runs in this repository's own Cloudflare account.
+# Custom domains are attached by the deploy workflow only after the Worker is proven on workers.dev
+# (the old static sites stay as they are until then: Master A.1 §8).
+name = "th"
+main = "src/index.mjs"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[assets]
+directory = "public"
+binding = "ASSETS"
