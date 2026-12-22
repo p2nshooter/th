@@ -1,6 +1,21 @@
 /* th websites, in the visitor's browser: sold/available status from Base, and the purchase through the visitor's own wallet.
    No key, seed or password is ever asked for or stored. */
 (() => {
+  // home stage: crossfading paintings and the museum total counting up (skipped for reduced motion)
+  const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const gambar = [...document.querySelectorAll('.slaid img')];
+  if (gambar.length > 1 && !tenang) {
+    let i = 0;
+    setInterval(() => { gambar[i].classList.remove('aktif'); i = (i + 1) % gambar.length; gambar[i].classList.add('aktif'); }, 6000);
+  }
+  const hitung = document.querySelector('[data-hitung]');
+  if (hitung && !tenang) {
+    const akhir = Number(hitung.dataset.hitung) || 0;
+    const fmt = new Intl.NumberFormat(document.documentElement.lang === 'en' ? 'en-US' : 'id-ID');
+    const mulai = performance.now();
+    const langkah = (w) => { const p = Math.min(1, (w - mulai) / 1600); hitung.textContent = fmt.format(Math.round(akhir * (1 - (1 - p) ** 3))); if (p < 1) requestAnimationFrame(langkah); };
+    requestAnimationFrame(langkah);
+  }
   const data = JSON.parse(document.getElementById('th-data')?.textContent || '{}');
   const en = data.lang === 'en';
   const T = (id, e) => (en ? e : id);
