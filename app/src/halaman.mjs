@@ -19,7 +19,7 @@ const TEKS = {
     mahakarya: 'Galeri Masterpiece', lihatSemua: 'Lihat aula', masukAula: 'Masuk', karya: 'karya', tersedia: 'Tersedia', terjual: 'Terjual',
     pemilik: 'Pemilik', jaringan: 'Jaringan Base', semuaHarga: 'Setiap karya $10, dibayar dengan USDC atau ETH di jaringan Base. Karya yang sudah dimiliki ditandai Terjual.',
     belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap $10. Pembayaran ETH memakai harga ETH/USD Chainlink saat transaksi; kelebihan langsung dikembalikan ke dompet Anda.',
-    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', sifat: 'Sifat', sGaleri: 'Galeri', sSlot: 'Slot', sGaya: 'Gaya', sPalet: 'Palet', sSuasana: 'Suasana', sEra: 'Era', sSubjek: 'Subjek', sOrientasi: 'Orientasi', persegi: 'Persegi', sEdisi: 'Edisi', sKreator: 'Kreator', sTahun: 'Tahun', diMuseum: 'karya di museum ini', diGaleri: 'karya di galeri ini', diAula: 'karya di aula ini', terbaru: 'Karya terbaru', seri: 'Seri',
+    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', sifat: 'Sifat', sGaleri: 'Galeri', sSlot: 'Slot', sGaya: 'Gaya', sPalet: 'Palet', sSuasana: 'Suasana', sEra: 'Era', sSubjek: 'Subjek', sOrientasi: 'Orientasi', persegi: 'Persegi', sEdisi: 'Edisi', sKreator: 'Kreator', sTahun: 'Tahun', jelajahi: 'Jelajahi galeri', sambut: 'Museum karya seni digital', diMuseum: 'karya di museum ini', diGaleri: 'karya di galeri ini', diAula: 'karya di aula ini', terbaru: 'Karya terbaru', seri: 'Seri',
     pilihan: 'Koleksi aula ini', halaman: 'Karya lain', tampil: 'karya sudah tampil', aulaKosong: 'Karya aula ini sedang dilukis dan tampil di sini begitu selesai.', ceritaJudul: 'Tentang karya ini',
   },
   en: {
@@ -27,10 +27,34 @@ const TEKS = {
     mahakarya: 'Masterpiece Gallery', lihatSemua: 'View halls', masukAula: 'Enter', karya: 'works', tersedia: 'Available', terjual: 'Sold',
     pemilik: 'Owner', jaringan: 'Base network', semuaHarga: 'Every work is $10, paid in USDC or ETH on Base. Works that already have an owner are marked Sold out.',
     belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'The price is fixed at $10. ETH payments use the Chainlink ETH/USD price at the moment of the transaction; any surplus goes straight back to your wallet.',
-    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', sifat: 'Traits', sGaleri: 'Gallery', sSlot: 'Slot', sGaya: 'Style', sPalet: 'Palette', sSuasana: 'Mood', sEra: 'Era', sSubjek: 'Subject', sOrientasi: 'Orientation', persegi: 'Square', sEdisi: 'Edition', sKreator: 'Creator', sTahun: 'Year', diMuseum: 'works in this museum', diGaleri: 'works in this gallery', diAula: 'works in this hall', terbaru: 'Latest works', seri: 'Serial',
+    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', sifat: 'Traits', sGaleri: 'Gallery', sSlot: 'Slot', sGaya: 'Style', sPalet: 'Palette', sSuasana: 'Mood', sEra: 'Era', sSubjek: 'Subject', sOrientasi: 'Orientation', persegi: 'Square', sEdisi: 'Edition', sKreator: 'Creator', sTahun: 'Year', jelajahi: 'Explore the galleries', sambut: 'A museum of digital fine art', diMuseum: 'works in this museum', diGaleri: 'works in this gallery', diAula: 'works in this hall', terbaru: 'Latest works', seri: 'Serial',
     pilihan: 'The collection of this hall', halaman: 'More works', tampil: 'works on view', aulaKosong: 'The works of this hall are being painted and appear here as soon as they are finished.', ceritaJudul: 'About this work',
   },
 };
+
+/**
+ * The look of each website (owner, 22 Dec 2026: a professional, animated home like axto.io, and no two of the nine
+ * alike): hero layout, moving motif, card shape and typefaces differ per site.
+ */
+const RUPA = {
+  '1th.my.id': { tata: 'tengah', motif: 'debu-emas', kartu: 'bingkai', font: 'Cormorant+Garamond:ital,wght@0,500;0,700;1,500' },
+  '2th.my.id': { tata: 'kiri', motif: 'daun', kartu: 'bulat', font: 'Lora:ital,wght@0,500;0,700;1,500' },
+  '3th.my.id': { tata: 'bawah', motif: 'sepia', kartu: 'lengkung', font: 'Cinzel:wght@500;700' },
+  '4th.my.id': { tata: 'belah', motif: 'garis', kartu: 'tajam', font: 'Montserrat:wght@400;600;800' },
+  '5th.my.id': { tata: 'bawah-tengah', motif: 'gelombang', kartu: 'bulat', font: 'Poppins:wght@400;600;800' },
+  '6th.my.id': { tata: 'kiri', motif: 'cahaya', kartu: 'buku', font: 'Merriweather:ital,wght@0,400;0,700;1,400' },
+  '7th.my.id': { tata: 'bingkai', motif: 'tenun', kartu: 'lengkung', font: 'Playfair+Display:ital,wght@0,500;0,700;1,500' },
+  '8th.my.id': { tata: 'tengah', motif: 'bintang', kartu: 'kaca', font: 'Orbitron:wght@500;800&family=Exo+2:wght@400;600' },
+  '9th.my.id': { tata: 'belah-kanan', motif: 'aurora', kartu: 'kaca', font: 'Raleway:ital,wght@0,400;0,700;1,400' },
+};
+const rupaDari = (s) => RUPA[s.domain] ?? RUPA['1th.my.id'];
+/** the newest painted works across the halls, one hall at a time (newest is last in each list) */
+function terbaruDari(kat, banyak) {
+  const daftar = Object.values(kat?.aula ?? {}).map((l) => l.slice().reverse());
+  const out = [];
+  for (let i = 0; out.length < banyak && daftar.some((l) => l[i] !== undefined); i++) for (const l of daftar) if (l[i] !== undefined && out.length < banyak) out.push(l[i]);
+  return out;
+}
 
 const angka = (n, lang) => Number(n).toLocaleString(lang === 'en' ? 'en-US' : 'id-ID');
 /** how many painted works a gallery (0-based) holds: the sum of its ten halls */
@@ -46,10 +70,10 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
   const p = s.palet;
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(judulHalaman)} — ${esc(s.brand)}</title><meta name="description" content="${esc(s.tagline)}">
-<link rel="icon" href="/lambang.svg"><link rel="stylesheet" href="/th.css">
+<link rel="icon" href="/lambang.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${rupaDari(s).font}&display=swap"><link rel="stylesheet" href="/th.css">
 <link rel="alternate" hreflang="id" href="https://${s.domain}${jalur || '/'}"><link rel="alternate" hreflang="en" href="https://${s.domain}/en${jalur}">
 <style>:root{--utama:${p.utama};--gelap:${p.gelap};--aksen:${p.aksen};--terang:${p.terang};--huruf:${p.huruf}}</style></head>
-<body><header class="kepala"><a class="merek" href="${pre}/"><img src="/lambang.svg" alt="" width="36" height="36"><span>${esc(s.brand)}</span></a>
+<body data-tata="${rupaDari(s).tata}" data-motif="${rupaDari(s).motif}" data-kartu="${rupaDari(s).kartu}"><header class="kepala"><a class="merek" href="${pre}/"><img src="/lambang.svg" alt="" width="36" height="36"><span>${esc(s.brand)}</span></a>
 <nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
 <main>${isi}</main>
 <footer class="kaki"><p>${esc(s.brand)} · ${esc(s.tagline)} · ${t.jaringan}</p></footer>
@@ -59,11 +83,22 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
 export function beranda(s, lang, alamat, kat) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
-  const galeri = s.galeri.map((g, i) => `<a class="kartu" href="${pre}/galeri/${i + 1}">${lukisan(s, pertamaDiGaleri(kat, i) ?? nomorAula(i * 10, 0), kat, lang)}<h3>${esc(g.nama)}</h3><p>${esc(g.tema)}</p><span class="kecil">${angka(jumlahGaleri(kat, i), lang)} ${t.karya} · ${t.lihatSemua}</span></a>`).join('');
-  return kerangka(s, lang, '', s.brand, `<section class="pahlawan"><h1>${esc(s.brand)}</h1><p class="tagline">${esc(s.tagline)}</p><p>${esc(lang === 'id' ? s.identitas : s.tagline)}</p><p class="jumlah"><strong>${angka(jumlahSemua(kat), lang)}</strong> ${t.diMuseum}</p></section>
-<section id="galeri"><h2>${t.galeri}</h2><div class="kisi">${galeri}</div></section>
+  const total = jumlahSemua(kat);
+  const sorot = terbaruDari(kat, 6);
+  const slaid = sorot.length
+    ? sorot.map((n, i) => `<img class="${i ? '' : 'aktif'}" src="/karya/${s.domain}/${n}.webp" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')
+    : '';
+  const galeri = s.galeri.map((g, i) => `<a class="kartu" href="${pre}/galeri/${i + 1}" style="--urut:${i}">${lukisan(s, pertamaDiGaleri(kat, i) ?? nomorAula(i * 10, 0), kat, lang)}<h3>${esc(g.nama)}</h3><p>${esc(g.tema)}</p><span class="kecil">${angka(jumlahGaleri(kat, i), lang)} ${t.karya} · ${t.lihatSemua}</span></a>`).join('');
+  const baru = terbaruDari(kat, 12);
+  const pita = baru.length ? `<section class="pita-sec"><h2>${t.terbaru}</h2><div class="pita">${baru.map((n) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}">${lukisan(s, n, kat, lang)}<span class="status"></span></a>`).join('')}</div></section>` : '';
+  return kerangka(s, lang, '', s.brand, `<section class="panggung"><div class="slaid" aria-hidden="true">${slaid}</div><div class="tirai" aria-hidden="true"></div><div class="motif" aria-hidden="true"></div>
+<div class="isi-panggung"><p class="sambut">${t.sambut}</p><h1>${esc(s.brand)}</h1><p class="tagline">${esc(s.tagline)}</p><p class="identitas">${esc(lang === 'id' ? s.identitas : s.tagline)}</p>
+<p class="jumlah"><strong data-hitung="${total}">${angka(total, lang)}</strong> ${t.diMuseum}</p>
+<p class="aksi"><a class="tombol" href="#galeri">${t.jelajahi}</a><a class="tombol kedua" href="${pre}/mahakarya">${t.mahakarya}</a></p></div></section>
+${pita}
+<section id="galeri"><h2>${t.galeri}</h2><div class="kisi galeri-kisi">${galeri}</div></section>
 <section><h2>${esc(s.mahakarya)}</h2><a class="kartu lebar" href="${pre}/mahakarya">${lukisan(s, (kat?.mahakarya ?? [])[0] ?? nomorMahakarya(1), kat, lang)}<div><h3>${t.mahakarya}</h3><p>${angka((kat?.mahakarya ?? []).length, lang)} ${t.karya} · ${formatUsd(hargaUsdc(nomorMahakarya(1)))}</p></div></a></section>
-<section class="catatan"><p>${t.semuaHarga}</p>${alamat ? '' : `<p class="kecil">${t.belumBuka}</p>`}</section>`);
+<section class="catatan"><p>${t.semuaHarga}</p>${alamat ? '' : `<p class="kecil">${t.belumBuka}</p>`}</section>`, { nomor: baru });
 }
 
 export function halamanGaleri(s, lang, g, kat) {

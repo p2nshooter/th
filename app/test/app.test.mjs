@@ -138,8 +138,21 @@ test('paintings: only painted numbers are shown, each with its own painting and 
     assert.doesNotMatch(html, /kelas|class(?!=)|juta|million|1\.000\.000|1,000,000|\/ 100/i, jalur);
   }
   const rumah = await (await worker.fetch(new Request('https://2th.my.id/'), { KARYA })).text();
-  assert.match(rumah, /<strong>3<\/strong> karya di museum ini/); // two hall works + one Masterpiece
+  assert.match(rumah, /<strong data-hitung="3">3<\/strong> karya di museum ini/); // two hall works + one Masterpiece
   assert.match(aula, /<strong>2<\/strong> karya di aula ini/);
   const meta2 = await (await worker.fetch(new Request(`https://2th.my.id/nft/${b}`), { KARYA })).json();
   assert.ok(!JSON.stringify(meta2).includes('Class'));
+});
+
+test('looks: the nine websites never share the same home look', async () => {
+  const worker = (await import('../src/index.mjs')).default;
+  const rupa = new Set();
+  for (let i = 1; i <= 9; i++) {
+    const html = await (await worker.fetch(new Request(`https://${i}th.my.id/`), {})).text();
+    const m = /<body data-tata="([^"]+)" data-motif="([^"]+)" data-kartu="([^"]+)"/.exec(html);
+    assert.ok(m, `${i}th has its look`);
+    rupa.add(m[2]); // every site its own moving motif
+    assert.match(html, /class="panggung"/);
+  }
+  assert.equal(rupa.size, 9);
 });

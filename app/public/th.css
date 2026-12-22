@@ -54,3 +54,69 @@ dd{margin:0;overflow-wrap:anywhere}
 .kotak-sifat div{border:1px solid color-mix(in srgb,var(--aksen) 40%,transparent);padding:.8rem .6rem;text-align:center;background:color-mix(in srgb,var(--gelap) 70%,#000)}
 .kotak-sifat span{display:block;font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--aksen);margin-bottom:.35rem}
 .kotak-sifat strong{font-weight:500;font-size:1rem;color:var(--terang)}
+/* ---------- home stage (each site its own layout and motif) ---------- */
+.panggung{position:relative;min-height:min(88vh,760px);margin:-1rem -1.1rem 0;display:flex;overflow:hidden;isolation:isolate}
+.slaid,.tirai,.motif{position:absolute;inset:0}
+.slaid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1.08);transition:opacity 1.8s ease,transform 9s ease-out}
+.slaid img.aktif{opacity:1;transform:scale(1)}
+.tirai{background:linear-gradient(180deg,color-mix(in srgb,var(--gelap) 55%,transparent) 0%,color-mix(in srgb,var(--gelap) 35%,transparent) 45%,var(--gelap) 100%);z-index:1}
+.motif{z-index:2;pointer-events:none}
+.isi-panggung{position:relative;z-index:3;padding:clamp(2rem,6vw,5rem) clamp(1.2rem,5vw,4rem);max-width:760px;animation:naik 1.2s ease both}
+.isi-panggung .sambut{text-transform:uppercase;letter-spacing:.35em;font-size:.78rem;color:var(--aksen);margin:0 0 .6rem}
+.isi-panggung h1{font-size:clamp(2.6rem,8vw,5.6rem);letter-spacing:.12em;margin:.1rem 0 .4rem;color:var(--utama);text-shadow:0 4px 30px color-mix(in srgb,var(--gelap) 80%,transparent)}
+.isi-panggung .identitas{max-width:56ch;opacity:.92}
+.isi-panggung .aksi{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.4rem}
+.isi-panggung .aksi a{text-decoration:none;display:inline-flex;align-items:center}
+.tombol.kedua{background:transparent;color:var(--utama)}
+@keyframes naik{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+body[data-tata="tengah"] .panggung{align-items:center;justify-content:center;text-align:center}
+body[data-tata="tengah"] .isi-panggung .aksi{justify-content:center}
+body[data-tata="tengah"] .isi-panggung .identitas{margin-inline:auto}
+body[data-tata="kiri"] .panggung{align-items:center}
+body[data-tata="kiri"] .tirai{background:linear-gradient(90deg,var(--gelap) 0%,color-mix(in srgb,var(--gelap) 70%,transparent) 45%,transparent 100%)}
+body[data-tata="bawah"] .panggung{align-items:flex-end}
+body[data-tata="bawah-tengah"] .panggung{align-items:flex-end;justify-content:center;text-align:center}
+body[data-tata="bawah-tengah"] .isi-panggung .aksi{justify-content:center}
+body[data-tata="belah"] .panggung,body[data-tata="belah-kanan"] .panggung{align-items:stretch}
+body[data-tata="belah"] .slaid{left:42%}
+body[data-tata="belah"] .tirai{background:linear-gradient(90deg,var(--gelap) 42%,transparent 60%)}
+body[data-tata="belah"] .isi-panggung{display:flex;flex-direction:column;justify-content:center;max-width:44%}
+body[data-tata="belah-kanan"] .slaid{right:42%}
+body[data-tata="belah-kanan"] .tirai{background:linear-gradient(270deg,var(--gelap) 42%,transparent 60%)}
+body[data-tata="belah-kanan"] .isi-panggung{margin-left:auto;display:flex;flex-direction:column;justify-content:center;max-width:44%;text-align:right}
+body[data-tata="belah-kanan"] .isi-panggung .aksi{justify-content:flex-end}
+body[data-tata="bingkai"] .panggung{flex-direction:column;align-items:center;text-align:center;min-height:auto;padding-top:2rem}
+body[data-tata="bingkai"] .slaid{position:relative;inset:auto;width:min(92vw,980px);aspect-ratio:16/8;margin:0 auto;border:10px solid var(--aksen);outline:2px solid var(--utama);outline-offset:6px;box-shadow:0 30px 60px #0008}
+body[data-tata="bingkai"] .tirai{display:none}
+body[data-tata="bingkai"] .isi-panggung .aksi{justify-content:center}
+@media (max-width:760px){body[data-tata^="belah"] .slaid{left:0;right:0}body[data-tata^="belah"] .tirai{background:linear-gradient(180deg,color-mix(in srgb,var(--gelap) 40%,transparent),var(--gelap))}body[data-tata^="belah"] .isi-panggung{max-width:none;text-align:left;margin:auto 0 0}body[data-tata="belah-kanan"] .isi-panggung .aksi{justify-content:flex-start}}
+/* motifs */
+body[data-motif="debu-emas"] .motif{background-image:radial-gradient(2px 2px at 20% 80%,var(--utama),transparent),radial-gradient(1.5px 1.5px at 70% 60%,var(--utama),transparent),radial-gradient(2px 2px at 40% 30%,var(--aksen),transparent),radial-gradient(1px 1px at 85% 20%,var(--utama),transparent);background-size:300px 300px;animation:melayang 18s linear infinite;opacity:.7}
+@keyframes melayang{to{background-position:0 -600px,0 -600px,0 -600px,0 -600px}}
+body[data-motif="daun"] .motif{background:radial-gradient(40% 30% at 10% 20%,color-mix(in srgb,var(--utama) 35%,transparent),transparent 70%),radial-gradient(30% 25% at 90% 70%,color-mix(in srgb,var(--aksen) 25%,transparent),transparent 70%);animation:hanyut 14s ease-in-out infinite alternate}
+@keyframes hanyut{to{transform:translate(4%,-3%) scale(1.08)}}
+body[data-motif="sepia"] .motif{background:radial-gradient(ellipse at center,transparent 45%,color-mix(in srgb,var(--gelap) 85%,transparent) 100%);box-shadow:inset 0 0 200px color-mix(in srgb,var(--aksen) 30%,transparent)}
+body[data-motif="sepia"] .slaid img{filter:sepia(.25) saturate(1.05)}
+body[data-motif="garis"] .motif{background-image:linear-gradient(color-mix(in srgb,var(--utama) 18%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--utama) 18%,transparent) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,#000 0 40%,transparent 75%);animation:geser 20s linear infinite}
+@keyframes geser{to{background-position:48px 48px,48px 48px}}
+body[data-motif="gelombang"] .motif{background:repeating-linear-gradient(90deg,color-mix(in srgb,var(--utama) 55%,transparent) 0 4px,transparent 4px 14px);mask-image:linear-gradient(0deg,#000 0,transparent 22%);animation:denyut 1.4s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes denyut{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
+body[data-motif="cahaya"] .motif{background:conic-gradient(from 0deg at 15% -10%,transparent 0 20deg,color-mix(in srgb,var(--aksen) 22%,transparent) 28deg,transparent 40deg 70deg,color-mix(in srgb,var(--terang) 14%,transparent) 78deg,transparent 92deg);animation:sinar 16s ease-in-out infinite alternate}
+@keyframes sinar{to{transform:rotate(6deg) scale(1.1)}}
+body[data-motif="tenun"] .motif{background:repeating-linear-gradient(45deg,color-mix(in srgb,var(--aksen) 10%,transparent) 0 2px,transparent 2px 18px),repeating-linear-gradient(-45deg,color-mix(in srgb,var(--utama) 8%,transparent) 0 2px,transparent 2px 18px);animation:kilau 10s linear infinite}
+@keyframes kilau{to{background-position:180px 0,-180px 0}}
+body[data-motif="bintang"] .motif{background-image:radial-gradient(1px 1px at 10% 20%,#fff,transparent),radial-gradient(1.5px 1.5px at 30% 70%,#fff,transparent),radial-gradient(1px 1px at 55% 40%,var(--aksen),transparent),radial-gradient(2px 2px at 80% 15%,#fff,transparent),radial-gradient(1px 1px at 90% 85%,#fff,transparent);background-size:260px 260px;animation:kelip 3s ease-in-out infinite alternate,melayang 60s linear infinite}
+@keyframes kelip{from{opacity:.4}to{opacity:1}}
+body[data-motif="aurora"] .motif{background:linear-gradient(120deg,color-mix(in srgb,var(--utama) 35%,transparent),color-mix(in srgb,var(--aksen) 25%,transparent),transparent,color-mix(in srgb,var(--utama) 30%,transparent));background-size:300% 300%;mix-blend-mode:screen;animation:aurora 12s ease infinite}
+@keyframes aurora{0%,100%{background-position:0 50%}50%{background-position:100% 50%}}
+/* card shapes */
+body[data-kartu="bingkai"] .kartu,body[data-kartu="bingkai"] .karya{border-radius:2px;border:1px solid var(--utama);box-shadow:inset 0 0 0 4px var(--gelap),inset 0 0 0 5px color-mix(in srgb,var(--utama) 50%,transparent)}
+body[data-kartu="bulat"] .kartu,body[data-kartu="bulat"] .karya{border-radius:22px}
+body[data-kartu="lengkung"] .kartu .lukis,body[data-kartu="lengkung"] .karya .lukis{border-radius:999px 999px 0 0;overflow:hidden;margin:.6rem .6rem 0}
+body[data-kartu="tajam"] .kartu,body[data-kartu="tajam"] .karya{border-radius:0;border-width:0 0 3px;border-color:var(--aksen)}
+body[data-kartu="buku"] .kartu,body[data-kartu="buku"] .karya{border-radius:4px 14px 14px 4px;border-left:6px solid var(--utama)}
+body[data-kartu="kaca"] .kartu,body[data-kartu="kaca"] .karya{background:color-mix(in srgb,var(--terang) 8%,transparent);backdrop-filter:blur(8px);border-radius:16px;box-shadow:0 10px 40px color-mix(in srgb,var(--utama) 18%,transparent)}
+.galeri-kisi .kartu{animation:naik .9s ease both;animation-delay:calc(var(--urut) * 80ms)}
+.pita{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(160px,200px);gap:.8rem;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:.6rem}
+.pita .karya{scroll-snap-align:start}
+@media (prefers-reduced-motion:reduce){.motif,.slaid img,.isi-panggung,.galeri-kisi .kartu{animation:none!important;transition:none!important}}
