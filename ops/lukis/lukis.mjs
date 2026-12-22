@@ -1,19 +1,23 @@
 /**
- * th paintings: one museum-quality painting for every hall (100 per website) and one for every Masterpiece (100 per
- * website), painted in this repository's own Cloudflare account inside the free daily Workers AI allocation and kept in
- * its own R2 bucket. The Worker shows a hall's painting for every number of that hall, each number with its own framing
- * (inti.mjs potong), so no two numbers look the same; numbers whose painting is not ready keep the old drawing.
+ * th paintings: every NFT number gets its own painting and its own story (title and narration in Indonesian and English),
+ * painted in this repository's own Cloudflare account inside the free daily Workers AI allocation and kept in its R2
+ * bucket th-karya. The sites show only numbers that already have their painting (owner, 22 Dec 2026: every work unique,
+ * beautiful, with its own narration; paint now, do not wait for buyers).
  *
- * Order (owner, 22 Dec 2026: real museum paintings matching each gallery's theme): first the halls of 2th Botanical
- * Wonders, then the first hall of every gallery of every site (so every gallery card shows a painting), then the other
- * halls, then the Masterpieces. Already painted keys are skipped, so each run continues where the last one stopped.
+ * Order: rounds. In round r every hall of every website gets one new work, at serial (r mod 10) × 1,000,000 +
+ * floor(r / 10) of the hall (so the ten price classes fill in turn), written ten at a time per gallery (one design call
+ * per ten works, each with the titles already used in that gallery, so no subject repeats); in rounds 0–9 each website
+ * also gets ten Masterpieces. Each run continues where the last one stopped.
  *
- * env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL, CLOUDFLARE_API_KEY; MAKS (max paintings this run, default 80);
- *      BATAS (neurons this run may use, default 9000 of the 10,000 free a day); SHARP_DIR (where sharp is installed).
+ * R2: karya/<domain>/<n>.webp (1024 px) · karya/<domain>/<n>-k.webp (400 px) · karya/<domain>/<n>.json (story) ·
+ *     katalog/<domain>.json ({ aula: { "<hall>": [n…] }, mahakarya: [n…] }) · judul/<domain>/g<g>.json (titles used).
+ * env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL, CLOUDFLARE_API_KEY; MAKS (works this run, default 80);
+ *      BATAS (neurons this run may use, default 9000 of the free 10,000 a day); SHARP_DIR.
  */
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import DUNIA from '../../app/src/dunia.json' with { type: 'json' };
+import { PER_KELAS, nomorAula, nomorMahakarya } from '../../app/src/inti.mjs';
 
 const ACC = process.env.CLOUDFLARE_ACCOUNT_ID;
 const H = { 'X-Auth-Email': process.env.CLOUDFLARE_EMAIL, 'X-Auth-Key': process.env.CLOUDFLARE_API_KEY };
@@ -22,147 +26,177 @@ export const EMBER = 'th-karya';
 const MODEL_TEKS = '@cf/google/gemma-4-26b-a4b-it';
 const MODEL_LUKIS = '@cf/black-forest-labs/flux-2-klein-4b';
 const NEURON_LUKIS = 110; // 1024×1024 = four output tiles × 26.05 neurons, rounded up
-const NEURON_TEKS = 80; // ten short briefs ≈ 2,000 tokens out × 27.3 per 1,000, rounded up
+const NEURON_RANCANG = 130; // ten designs ≈ 4,000 tokens out × 27.3 per 1,000 + input, rounded up
 const MAKS = Number(process.env.MAKS || 80);
 const BATAS = Math.min(Number(process.env.BATAS || 9000), 9000);
+const MB_PER_KARYA = 0.2; // ≈ 1024 px + 400 px webp; R2 free storage is 10 GB, stop at 9 GB
+const BATAS_KARYA = Math.floor(9000 / MB_PER_KARYA);
 const log = (s) => console.log(s);
 let pakai = 0;
 let habis = false;
 
-export const kunciAula = (domain, indeks) => `aula/${domain}/${String(indeks).padStart(2, '0')}`;
-export const kunciMahakarya = (domain, ke) => `mahakarya/${domain}/${String(ke).padStart(3, '0')}`;
-
-/** the painting queue in order, as [domain, 'aula'|'mahakarya', index] */
-export function antrean() {
-  const q = [];
-  const dua = DUNIA.find((d) => d.domain === '2th.my.id');
-  for (let a = 0; a < 10; a++) q.push([dua.domain, 'aula', a]); // 2th Botanical Wonders: gallery 1, halls 1–10
-  for (let g = 0; g < 10; g++) for (const d of DUNIA) q.push([d.domain, 'aula', g * 10]); // first hall of every gallery
-  for (let a = 1; a < 10; a++) for (let g = 0; g < 10; g++) for (const d of DUNIA) q.push([d.domain, 'aula', g * 10 + a]);
-  for (let m = 1; m <= 100; m++) for (const d of DUNIA) q.push([d.domain, 'mahakarya', m]);
-  const lihat = new Set();
-  return q.filter(([d, j, i]) => { const k = `${d}|${j}|${i}`; if (lihat.has(k)) return false; lihat.add(k); return true; });
+/** the works of round r, in order: [domain, gallery 0–9 or 'm', [numbers…]] */
+export function putaran(r) {
+  const out = [];
+  const urut = (r % 10) * PER_KELAS + Math.floor(r / 10);
+  for (const d of DUNIA) {
+    for (let g = 0; g < 10; g++) out.push([d.domain, g, Array.from({ length: 10 }, (_, a) => nomorAula(g * 10 + a, urut))]);
+    if (r < 10) out.push([d.domain, 'm', Array.from({ length: 10 }, (_, k) => nomorMahakarya(r * 10 + k + 1))]);
+  }
+  return out;
 }
 
 async function cf(path, init = {}) {
-  const r = await fetch(`${CF}${path}`, { ...init, headers: { ...H, ...(init.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
-  return r;
+  return fetch(`${CF}${path}`, { ...init, headers: { ...H, ...(init.headers ?? {}) }, signal: AbortSignal.timeout(180_000) });
 }
 async function pastikanEmber() {
-  const r = await cf(`/r2/buckets/${EMBER}`);
-  if (r.ok) return;
-  const b = await cf('/r2/buckets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: EMBER }) });
-  const j = await b.json().catch(() => ({}));
+  if ((await cf(`/r2/buckets/${EMBER}`)).ok) return;
+  const j = await (await cf('/r2/buckets', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: EMBER }) })).json().catch(() => ({}));
   if (!j.success) throw new Error(`R2 bucket ${EMBER} could not be created: ${(j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ')}`);
-  log(`R2 bucket ${EMBER} created`);
-}
-async function daftarAda() {
-  const ada = new Set();
-  let cursor = '';
-  for (;;) {
-    const r = await cf(`/r2/buckets/${EMBER}/objects?per_page=1000${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
-    const j = await r.json();
-    for (const o of j.result ?? []) ada.add(o.key);
-    cursor = j.result_info?.cursor;
-    if (!j.result_info?.is_truncated || !cursor) return ada;
-  }
 }
 async function simpan(key, isi, jenis) {
   const r = await cf(`/r2/buckets/${EMBER}/objects/${key}`, { method: 'PUT', headers: { 'content-type': jenis }, body: isi });
   if (!r.ok) throw new Error(`R2 put ${key}: HTTP ${r.status}`);
 }
-async function baca(key) {
+async function ambil(key) {
   const r = await cf(`/r2/buckets/${EMBER}/objects/${key}`);
-  return r.ok ? r.text() : null;
+  return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
 }
+const ambilJson = async (key, awal) => { const b = await ambil(key); return b ? JSON.parse(b.toString('utf8')) : awal; };
 
-function catatGagal(j, status) {
+function gagal(j, status) {
   const m = (j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ') || `HTTP ${status}`;
   if (/4006|daily free allocation|neurons/i.test(m)) habis = true;
   return new Error(m.slice(0, 200));
 }
 async function tanya(messages) {
-  if (habis || pakai + NEURON_TEKS > BATAS) throw new Error('free allocation reached');
-  pakai += NEURON_TEKS;
-  const r = await cf(`/ai/run/${MODEL_TEKS}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, max_tokens: 2600, temperature: 0.8, chat_template_kwargs: { enable_thinking: false } }) });
+  if (habis || pakai + NEURON_RANCANG > BATAS) throw new Error('free allocation reached');
+  pakai += NEURON_RANCANG;
+  const r = await cf(`/ai/run/${MODEL_TEKS}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ messages, max_tokens: 6000, temperature: 0.9, chat_template_kwargs: { enable_thinking: false } }) });
   const j = await r.json().catch(() => ({}));
-  if (!j.success) throw catatGagal(j, r.status);
-  const res = j.result ?? {};
-  const t = res.response ?? res.choices?.[0]?.message?.content ?? '';
+  if (!j.success) throw gagal(j, r.status);
+  const t = j.result?.response ?? j.result?.choices?.[0]?.message?.content ?? '';
   return typeof t === 'object' ? JSON.stringify(t) : String(t);
 }
-async function lukis(prompt) {
+async function lukis(prompt, seed) {
   if (habis || pakai + NEURON_LUKIS > BATAS) throw new Error('free allocation reached');
   pakai += NEURON_LUKIS;
-  const f = new FormData();
-  f.append('prompt', prompt);
-  f.append('width', '1024');
-  f.append('height', '1024');
-  const r = await cf(`/ai/run/${MODEL_LUKIS}`, { method: 'POST', body: f });
-  const jenis = r.headers.get('content-type') || '';
-  if (r.ok && jenis.startsWith('image/')) return Buffer.from(await r.arrayBuffer());
-  const j = await r.json().catch(() => ({}));
-  if (j.result?.image) return Buffer.from(j.result.image, 'base64');
-  throw catatGagal(j, r.status);
+  for (const pakaiSeed of [true, false]) {
+    const f = new FormData();
+    f.append('prompt', prompt);
+    f.append('width', '1024');
+    f.append('height', '1024');
+    if (pakaiSeed) f.append('seed', String(seed));
+    const r = await cf(`/ai/run/${MODEL_LUKIS}`, { method: 'POST', body: f });
+    if (r.ok && (r.headers.get('content-type') || '').startsWith('image/')) return Buffer.from(await r.arrayBuffer());
+    const j = await r.json().catch(() => ({}));
+    if (j.result?.image) return Buffer.from(j.result.image, 'base64');
+    const e = gagal(j, r.status);
+    if (habis || !pakaiSeed) throw e;
+  }
+  throw new Error('no image');
 }
 
-const SISTEM = 'You are the chief curator of a museum of one-of-one fine art. You design original paintings of the highest museum quality. You never name or imitate any artist, brand, character or real person, never depict sacred figures, and never ask for text, letters, logos, frames or signatures in an image.';
-const arah = (d) => `Museum: ${d.brand} — ${d.tagline}. ${d.konsep} Colour world: ${d.warna}.`;
+const SISTEM = 'You are the chief curator of a museum of one-of-one fine art. You design original paintings of the highest museum quality and write their wall texts with restraint and depth. You never name or imitate any artist, brand, character or real person, never depict sacred figures, never invent historical facts, and never ask for text, letters, logos, frames or signatures in an image.';
 
-/** ten briefs (one per hall, or one per Masterpiece of a block of ten), written once and kept in R2 */
-async function briefs(d, jenis, blok) {
-  const key = jenis === 'aula' ? `brief/${d.domain}/galeri-${String(blok + 1).padStart(2, '0')}.json` : `brief/${d.domain}/mahakarya-${String(blok + 1).padStart(2, '0')}.json`;
-  const ada = await baca(key);
-  if (ada) return JSON.parse(ada);
-  const g = d.galeri[blok];
-  const minta = jenis === 'aula'
-    ? `${arah(d)}\nGallery: ${g.nama} — theme: ${g.tema}.\nThe gallery has ten halls. Design the principal painting of each hall: ten clearly different subjects, all faithful to the theme "${g.tema}", together a coherent collection.`
-    : `${arah(d)}\nCollection: ${d.mahakarya}, the hundred summit works of this museum (works ${blok * 10 + 1}–${blok * 10 + 10}). Design ten crowning paintings drawing on the museum's galleries (${d.galeri.map((x) => x.tema).join('; ')}), grander and richer than any hall painting, each a different subject.`;
-  const teks = await tanya([{ role: 'system', content: SISTEM }, { role: 'user', content: `${minta}\nReturn ONLY a JSON array of ten objects: [{"subject": "a few words", "prompt": "a precise visual brief for a fine-art painting, 60-110 words: subject, composition, light, palette, brushwork or texture, mood, medium (e.g. oil on canvas, watercolour, gouache, tempera); museum masterpiece quality; invented figures only; no text, letters, frame or signature"}]` }]);
-  const m = /\[[\s\S]*\]/.exec(teks.replace(/```(?:json)?/g, ''));
-  const arr = m ? JSON.parse(m[0]) : [];
-  if (arr.length < 10 || arr.some((x) => !x?.prompt)) throw new Error(`briefs for ${key} incomplete`);
-  const sepuluh = arr.slice(0, 10).map((x) => ({ subject: String(x.subject ?? '').slice(0, 120), prompt: String(x.prompt).slice(0, 1200) }));
-  await simpan(key, JSON.stringify(sepuluh), 'application/json');
-  return sepuluh;
+/** ten designs for one gallery (or the Masterpieces) of one website: title, story in id/en, painting brief */
+async function rancang(d, g, dipakai) {
+  const tema = g === 'm' ? `${d.mahakarya}: the summit works of this museum, drawing on all its galleries (${d.galeri.map((x) => x.tema).join('; ')}), grander and richer than any hall work` : `${d.galeri[g].nama} — theme: ${d.galeri[g].tema}`;
+  const minta = `Museum: ${d.brand} — ${d.tagline}. ${d.konsep} Colour world: ${d.warna}.
+Gallery: ${tema}.
+Titles already in this gallery (every new work must differ completely in subject and idea): ${dipakai.slice(-120).join(' · ') || 'none yet'}.
+Design TEN new original paintings for this gallery, ten clearly different subjects, all faithful to its theme.
+Return ONLY a JSON array of ten objects:
+[{"title_en": "...", "title_id": "the same title in natural Indonesian", "story_en": "70-100 words of museum wall text: what the work shows and what it evokes; no prices, no invented facts or people", "story_id": "the same story in natural, elegant Indonesian", "prompt": "a precise visual brief for the painting, 60-110 words: subject, composition, light, palette, brushwork or texture, mood, medium (oil on canvas, watercolour, gouache, tempera or similar); invented figures only; no text, letters, frame or signature"}]`;
+  for (let coba = 0; coba < 2; coba++) {
+    const teks = await tanya([{ role: 'system', content: SISTEM }, { role: 'user', content: minta }]);
+    const m = /\[[\s\S]*\]/.exec(teks.replace(/```(?:json)?/g, ''));
+    let arr = [];
+    try { arr = m ? JSON.parse(m[0]) : []; } catch { arr = []; }
+    const lihat = new Set(dipakai.map((x) => x.toLowerCase()));
+    arr = arr.filter((x) => x?.title_en && x?.prompt && x?.story_en && x?.story_id && !lihat.has(String(x.title_en).toLowerCase()) && lihat.add(String(x.title_en).toLowerCase()));
+    if (arr.length >= 10) return arr.slice(0, 10);
+  }
+  throw new Error(`designs for ${d.domain} ${g} incomplete`);
 }
 
 let sharp = null;
 const muatSharp = () => (sharp ??= createRequire(join(process.env.SHARP_DIR || '/tmp/sharp', 'x.js'))('sharp'));
+const potongTeks = (t, n) => String(t ?? '').trim().slice(0, n);
 
 async function utama() {
   if (!ACC || !H['X-Auth-Key']) throw new Error('CLOUDFLARE_* secrets missing');
   await pastikanEmber();
-  const ada = await daftarAda();
-  const sisa = antrean().filter(([d, j, i]) => !ada.has(`${j === 'aula' ? kunciAula(d, i) : kunciMahakarya(d, i)}.webp`));
-  log(`paintings still to make: ${sisa.length}; this run: up to ${MAKS}, ${BATAS} neurons`);
-  let jadi = 0;
-  for (const [domain, jenis, i] of sisa) {
-    if (jadi >= MAKS || habis) break;
-    const d = DUNIA.find((x) => x.domain === domain);
-    const blok = jenis === 'aula' ? Math.floor(i / 10) : Math.floor((i - 1) / 10);
-    try {
-      const b = (await briefs(d, jenis, blok))[jenis === 'aula' ? i % 10 : (i - 1) % 10];
-      let gambar;
-      for (let coba = 0; coba < 2 && !gambar; coba++) {
-        try { gambar = await lukis(`${b.prompt} Fine-art painting, museum masterpiece quality, rich detail, harmonious composition, no text, no letters, no frame, no signature.`); } catch (e) { if (habis || coba) throw e; }
-      }
-      const s = muatSharp();
-      const info = await s(gambar).metadata();
-      if (gambar.length < 30_000 || !info.width) throw new Error(`empty image (${gambar.length} B)`);
-      const dasar = jenis === 'aula' ? kunciAula(domain, i) : kunciMahakarya(domain, i);
-      await simpan(`${dasar}-k.webp`, await s(gambar).resize({ width: 480 }).webp({ quality: 80 }).toBuffer(), 'image/webp');
-      await simpan(`${dasar}.webp`, await s(gambar).resize({ width: 1024 }).webp({ quality: 88 }).toBuffer(), 'image/webp');
-      await simpan(`${dasar}.json`, JSON.stringify({ subject: b.subject, dilukis: new Date().toISOString() }), 'application/json');
-      jadi++;
-      log(`painted ${dasar} — ${b.subject}`);
-    } catch (e) {
-      log(`::warning::${domain} ${jenis} ${i}: ${e.message}`);
-      if (/free allocation|R2 put/.test(e.message)) break;
+  const katalog = {};
+  for (const d of DUNIA) katalog[d.domain] = await ambilJson(`katalog/${d.domain}.json`, { aula: {}, mahakarya: [] });
+  const ada = (dom, n) => n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n));
+  const jumlah = () => Object.values(katalog).reduce((a, k) => a + k.mahakarya.length + Object.values(k.aula).reduce((b, l) => b + l.length, 0), 0);
+  const ubah = new Set();
+  const tambah = (dom, n) => {
+    const k = katalog[dom];
+    if (n >= 1_000_000_001) k.mahakarya.push(n);
+    else (k.aula[String(Math.floor(n / 10_000_000))] ??= []).push(n);
+    ubah.add(dom);
+  };
+  const simpanKatalog = async () => { for (const dom of ubah) await simpan(`katalog/${dom}.json`, JSON.stringify(katalog[dom]), 'application/json'); ubah.clear(); };
+
+  // the first hall paintings (one per hall, 22 Dec) become the works of their hall's first number, with a story added
+  for (const d of DUNIA) {
+    for (let i = 0; i < 100; i++) {
+      const n = nomorAula(i, 0);
+      if (ada(d.domain, n)) continue;
+      const lama = await ambil(`aula/${d.domain}/${String(i).padStart(2, '0')}.webp`);
+      if (!lama) continue;
+      const kecil = await ambil(`aula/${d.domain}/${String(i).padStart(2, '0')}-k.webp`);
+      await simpan(`karya/${d.domain}/${n}.webp`, lama, 'image/webp');
+      await simpan(`karya/${d.domain}/${n}-k.webp`, await muatSharp()(kecil ?? lama).resize({ width: 400 }).webp({ quality: 80 }).toBuffer(), 'image/webp');
+      const info = await ambilJson(`aula/${d.domain}/${String(i).padStart(2, '0')}.json`, {});
+      await simpan(`karya/${d.domain}/${n}.json`, JSON.stringify({ judul_en: info.subject ?? null, judul_id: info.subject ?? null, lama: true }), 'application/json');
+      tambah(d.domain, n);
+      log(`moved the hall painting ${d.domain} hall ${i} to number ${n}`);
     }
   }
-  log(`done: ${jadi} paintings this run, about ${pakai} neurons`);
-  if (!jadi && sisa.length) process.exitCode = 1;
+  await simpanKatalog();
+
+  let jadi = 0;
+  log(`works on the sites: ${jumlah()}; this run: up to ${MAKS}, ${BATAS} neurons; storage stop at ${BATAS_KARYA} works`);
+  luar: for (let r = 0; r < 100_000; r++) {
+    for (const [dom, g, nomor] of putaran(r)) {
+      if (jadi >= MAKS || habis || jumlah() >= BATAS_KARYA) break luar;
+      const sisa = nomor.filter((n) => !ada(dom, n));
+      if (!sisa.length) continue;
+      const d = DUNIA.find((x) => x.domain === dom);
+      const kJudul = `judul/${dom}/g${g === 'm' ? 'm' : g + 1}.json`;
+      try {
+        const dipakai = await ambilJson(kJudul, []);
+        const desain = await rancang(d, g, dipakai);
+        for (const [i, n] of sisa.entries()) {
+          if (jadi >= MAKS || habis) break;
+          const w = desain[i % desain.length];
+          const gambar = await lukis(`${w.prompt} Museum-quality fine art painting, the whole canvas filled edge to edge with paint, visible brushwork and canvas texture, masterful composition, harmonious colour, no text, no letters, no signature, no watermark, no frame, no border.`, n % 2_147_483_647);
+          const s = muatSharp();
+          const meta = await s(gambar).metadata();
+          if (gambar.length < 30_000 || !meta.width) throw new Error(`empty image (${gambar.length} B)`);
+          await simpan(`karya/${dom}/${n}-k.webp`, await s(gambar).resize({ width: 400 }).webp({ quality: 80 }).toBuffer(), 'image/webp');
+          await simpan(`karya/${dom}/${n}.webp`, await s(gambar).resize({ width: 1024 }).webp({ quality: 84 }).toBuffer(), 'image/webp');
+          await simpan(`karya/${dom}/${n}.json`, JSON.stringify({ judul_en: potongTeks(w.title_en, 120), judul_id: potongTeks(w.title_id, 120), narasi_en: potongTeks(w.story_en, 1400), narasi_id: potongTeks(w.story_id, 1400), dilukis: new Date().toISOString() }), 'application/json');
+          dipakai.push(potongTeks(w.title_en, 120));
+          tambah(dom, n);
+          jadi++;
+          log(`painted ${dom} ${n} — ${potongTeks(w.title_en, 80)}`);
+        }
+        await simpan(kJudul, JSON.stringify(dipakai), 'application/json');
+        await simpanKatalog();
+      } catch (e) {
+        log(`::warning::${dom} ${g}: ${e.message}`);
+        await simpanKatalog();
+        if (/free allocation|R2 put/.test(e.message)) break luar;
+      }
+    }
+  }
+  await simpanKatalog();
+  log(`done: ${jadi} new works this run, about ${pakai} neurons; ${jumlah()} works on the sites`);
+  if (!jadi && !habis && jumlah() < BATAS_KARYA) process.exitCode = 1;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) await utama();

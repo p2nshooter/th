@@ -119,39 +119,33 @@ export function gambar(s, n) {
     + `</svg>`;
 }
 
-/** R2 key (without .webp) of the painting a number shows: its hall's painting, or its own Masterpiece painting */
-export function kunciLukisan(s, n) {
-  const l = letak(n);
-  if (!l) return null;
-  return l.mahakarya ? `mahakarya/${s.domain}/${String(l.ke).padStart(3, '0')}` : `aula/${s.domain}/${String(l.indeks).padStart(2, '0')}`;
-}
-
-/** the framing of a number inside its hall's painting: zoom 1.06–1.40 around a point, so every number shows its own
- *  view of the painting. Masterpieces show their whole painting. Same number, same framing, every time. */
-export function potong(s, n) {
-  const l = letak(n);
-  if (!l || l.mahakarya) return { z: 1, x: 50, y: 50 };
-  const r = acak(benih(`${s.domain}#potong#${n}`));
-  return { z: Number((1.06 + r() * 0.34).toFixed(3)), x: Math.round(r() * 100), y: Math.round(r() * 100) };
-}
-
-/** the artwork of a number as SVG around its painting (base64 webp): its framing, and the site's frame by class */
+/** the artwork of a painted number as SVG: its own painting (base64 webp) inside the site's frame (richer by class) */
 export function gambarLukisan(s, n, b64) {
   const l = letak(n);
   if (!l) return null;
-  const { z, x, y } = potong(s, n);
-  const w = 1000 * z;
-  const ox = (x * 10) * (1 - z);
-  const oy = (y * 10) * (1 - z);
   const bingkai = l.mahakarya ? 30 : Math.max(6, (l.kelas + 1) * 3);
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000" width="1000" height="1000">`
-    + `<image x="${ox.toFixed(1)}" y="${oy.toFixed(1)}" width="${w.toFixed(1)}" height="${w.toFixed(1)}" preserveAspectRatio="xMidYMid slice" href="data:image/webp;base64,${b64}" xlink:href="data:image/webp;base64,${b64}"/>`
+    + `<image x="0" y="0" width="1000" height="1000" preserveAspectRatio="xMidYMid slice" href="data:image/webp;base64,${b64}" xlink:href="data:image/webp;base64,${b64}"/>`
     + `<rect x="${bingkai / 2}" y="${bingkai / 2}" width="${1000 - bingkai}" height="${1000 - bingkai}" fill="none" stroke="${s.palet.utama}" stroke-width="${bingkai}"/>`
     + `</svg>`;
 }
 
+/** a number whose painting is not ready yet: the site's colours and emblem only (never shown in the galleries) */
+export function gambarTunggu(s) {
+  const p = s.palet;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000"><defs><radialGradient id="r"><stop offset="0" stop-color="${p.aksen}" stop-opacity=".35"/><stop offset="1" stop-color="${p.gelap}"/></radialGradient></defs><rect width="1000" height="1000" fill="url(#r)"/><circle cx="500" cy="500" r="150" fill="none" stroke="${p.utama}" stroke-width="10" opacity=".7"/><rect x="15" y="15" width="970" height="970" fill="none" stroke="${p.utama}" stroke-width="30"/></svg>`;
+}
+
+/** true when a site's catalogue (R2 katalog/<domain>.json) lists the number as painted */
+export function terlukis(kat, n) {
+  if (!kat) return false;
+  const l = letak(n);
+  if (!l) return false;
+  return l.mahakarya ? (kat.mahakarya ?? []).includes(n) : (kat.aula?.[String(l.indeks)] ?? []).includes(n);
+}
+
 /** ERC-721 metadata of one NFT (B.1 §4: name, serial, creator, description, category, image, issue facts, first price) */
-export function metadata(s, n, { kontrak = null } = {}) {
+export function metadata(s, n, { kontrak = null, cerita = null } = {}) {
   const l = letak(n);
   if (!l) return null;
   const t = namaTempat(s, l);
@@ -164,8 +158,8 @@ export function metadata(s, n, { kontrak = null } = {}) {
     { trait_type: 'Price (USD)', value: Number(harga / USDC_DESIMAL), display_type: 'number' },
   ];
   return {
-    name: judul(s, n),
-    description: `${s.brand} — ${s.tagline}. ${t.galeri}${l.mahakarya ? '' : `, ${t.aula} (${t.tema})`}. One of a kind: token ${n} on Base${kontrak ? `, contract ${kontrak}` : ''}.`,
+    name: cerita?.judul_en ? `${cerita.judul_en} — ${judul(s, n)}` : judul(s, n),
+    description: `${cerita?.narasi_en ? `${cerita.narasi_en}\n\n` : ''}${s.brand} — ${s.tagline}. ${t.galeri}${l.mahakarya ? '' : `, ${t.aula} (${t.tema})`}. One of a kind: token ${n} on Base${kontrak ? `, contract ${kontrak}` : ''}.`,
     image: `https://${s.domain}/gambar/${n}.svg`,
     external_url: `https://${s.domain}/nft/${n}/lihat`,
     created_by: s.brand,

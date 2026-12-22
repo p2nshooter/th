@@ -95,26 +95,38 @@ test('deploy plan: two deployers through the CREATE2 proxy, nine website address
   assert.doesNotMatch(src, /eth_sendTransaction|eth_requestAccounts|privateKey|mnemonic|seed/i);
 });
 
-test('paintings: a number shows its hall painting with its own framing once painted, the old drawing until then', async () => {
-  const { gambarLukisan, kunciLukisan, potong } = await import('../src/inti.mjs');
+test('paintings: only painted numbers are shown, each with its own painting and story', async () => {
+  const { gambarLukisan, terlukis } = await import('../src/inti.mjs');
   const worker = (await import('../src/index.mjs')).default;
   const s = situsDari('2th.my.id');
-  assert.equal(kunciLukisan(s, nomorAula(0, 5)), 'aula/2th.my.id/00');
-  assert.equal(kunciLukisan(s, nomorAula(37, 5)), 'aula/2th.my.id/37');
-  assert.equal(kunciLukisan(s, nomorMahakarya(7)), 'mahakarya/2th.my.id/007');
-  assert.deepEqual(potong(s, 42), potong(s, 42));
-  assert.notDeepEqual(potong(s, 42), potong(s, 43));
-  assert.deepEqual(potong(s, nomorMahakarya(1)), { z: 1, x: 50, y: 50 });
-  assert.match(gambarLukisan(s, 42, 'QUJD'), /data:image\/webp;base64,QUJD/);
+  const a = nomorAula(3, 0);
+  const b = nomorAula(3, 1_000_000);
+  const kat = { aula: { 3: [a, b] }, mahakarya: [nomorMahakarya(2)] };
+  assert.ok(terlukis(kat, a) && terlukis(kat, nomorMahakarya(2)) && !terlukis(kat, nomorAula(3, 5)) && !terlukis(null, a));
+  assert.match(gambarLukisan(s, a, 'QUJD'), /data:image\/webp;base64,QUJD/);
   const isi = new Uint8Array([1, 2, 3, 4]);
-  const KARYA = { get: async (k) => (k === 'aula/2th.my.id/00.webp' || k === 'aula/2th.my.id/00-k.webp' ? { arrayBuffer: async () => isi.buffer, body: isi } : null) };
-  const a = await worker.fetch(new Request('https://2th.my.id/gambar/5.svg'), { KARYA });
-  assert.match(await a.text(), /base64,AQIDBA==/);
-  const b = await worker.fetch(new Request(`https://2th.my.id/gambar/${nomorAula(1, 5)}.svg`), { KARYA });
-  assert.doesNotMatch(await b.text(), /base64/);
-  assert.equal((await worker.fetch(new Request('https://2th.my.id/karya/aula/2th.my.id/00-k.webp'), { KARYA })).headers.get('content-type'), 'image/webp');
-  const c = await worker.fetch(new Request('https://2th.my.id/karya/aula/2th.my.id/01-k.webp'), { KARYA });
-  assert.equal(c.status, 302);
-  assert.match(c.headers.get('location'), new RegExp(`/gambar/${nomorAula(1, 0)}\\.svg$`));
-  assert.equal((await worker.fetch(new Request('https://2th.my.id/karya/aula/3th.my.id/00-k.webp'), { KARYA })).status, 404);
+  const R2 = {
+    [`katalog/2th.my.id.json`]: kat,
+    [`karya/2th.my.id/${a}.webp`]: isi, [`karya/2th.my.id/${a}-k.webp`]: isi,
+    [`karya/2th.my.id/${a}.json`]: { judul_en: 'Dew on the Fern', judul_id: 'Embun di Pakis', narasi_en: 'A fern at dawn.', narasi_id: 'Pakis di kala fajar.' },
+  };
+  const KARYA = { get: async (k) => (k in R2 ? { arrayBuffer: async () => R2[k].buffer, body: R2[k], json: async () => R2[k] } : null) };
+  const svgA = await (await worker.fetch(new Request(`https://2th.my.id/gambar/${a}.svg`), { KARYA })).text();
+  assert.match(svgA, /base64,AQIDBA==/);
+  assert.doesNotMatch(await (await worker.fetch(new Request(`https://2th.my.id/gambar/${nomorAula(3, 5)}.svg`), { KARYA })).text(), /base64/);
+  assert.equal((await worker.fetch(new Request(`https://2th.my.id/karya/2th.my.id/${a}-k.webp`), { KARYA })).headers.get('content-type'), 'image/webp');
+  assert.equal((await worker.fetch(new Request(`https://2th.my.id/karya/2th.my.id/${nomorAula(3, 5)}-k.webp`), { KARYA })).status, 404);
+  assert.equal((await worker.fetch(new Request(`https://2th.my.id/karya/3th.my.id/${a}-k.webp`), { KARYA })).status, 404);
+  const aula = await (await worker.fetch(new Request('https://2th.my.id/aula/3'), { KARYA })).text();
+  assert.ok(aula.includes(`/karya/2th.my.id/${a}-k.webp`) && aula.includes(`/karya/2th.my.id/${b}-k.webp`));
+  assert.equal((aula.match(/class="karya"/g) ?? []).length, 2); // only the two painted works, never repeats
+  const nft = await (await worker.fetch(new Request(`https://2th.my.id/nft/${a}/lihat`), { KARYA })).text();
+  assert.ok(nft.includes('Embun di Pakis') && nft.includes('Pakis di kala fajar.'));
+  const en = await (await worker.fetch(new Request(`https://2th.my.id/en/nft/${a}/lihat`), { KARYA })).text();
+  assert.ok(en.includes('Dew on the Fern') && en.includes('A fern at dawn.'));
+  const meta = await (await worker.fetch(new Request(`https://2th.my.id/nft/${a}`), { KARYA })).json();
+  assert.match(meta.name, /^Dew on the Fern — /);
+  assert.match(meta.description, /^A fern at dawn\./);
+  const kosong = await (await worker.fetch(new Request('https://2th.my.id/aula/4'), { KARYA })).text();
+  assert.equal((kosong.match(/class="karya"/g) ?? []).length, 0);
 });

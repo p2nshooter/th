@@ -4,7 +4,7 @@
  * cached by the CDN. No database, no secrets: buying happens in the visitor's wallet against the website contract.
  */
 import ALAMAT from './alamat.json' with { type: 'json' };
-import { HARGA_USDC, gambar, gambarLukisan, hargaUsdc, kunciLukisan, letak, metadata, metadataKontrak, nomorAula, nomorMahakarya, sah, situsDari } from './inti.mjs';
+import { HARGA_USDC, gambarLukisan, gambarTunggu, hargaUsdc, letak, metadata, metadataKontrak, sah, situsDari } from './inti.mjs';
 import { beranda, halamanAula, halamanGaleri, halamanMahakarya, halamanNft, lambang } from './halaman.mjs';
 
 const RPC = 'https://mainnet.base.org';
@@ -18,13 +18,29 @@ function b64(bytes) {
   for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(t);
 }
-/** the artwork of a number: its painting with its own framing once painted, the old drawing until then */
+/** the site's catalogue of painted numbers (R2 katalog/<domain>.json), kept a minute per Worker instance */
+const tidakAda = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+const SIMPAN = new WeakMap();
+async function katalog(env, s) {
+  if (!env.KARYA) return { aula: {}, mahakarya: [] };
+  if (!SIMPAN.has(env.KARYA)) SIMPAN.set(env.KARYA, new Map());
+  const peta = SIMPAN.get(env.KARYA);
+  const c = peta.get(s.domain);
+  if (c && c.t > Date.now() - 60_000) return c.kat;
+  let kat = { aula: {}, mahakarya: [] };
+  try { const o = env.KARYA ? await env.KARYA.get(`katalog/${s.domain}.json`) : null; if (o) kat = await o.json(); } catch { /* keep empty */ }
+  peta.set(s.domain, { t: Date.now(), kat });
+  return kat;
+}
+async function cerita(env, s, n) {
+  try { const o = env.KARYA ? await env.KARYA.get(`karya/${s.domain}/${n}.json`) : null; return o ? await o.json() : null; } catch { return null; }
+}
+/** the artwork of a number: its own painting once painted, the site's quiet panel until then */
 async function karya(env, s, n) {
-  const o = env.KARYA ? await env.KARYA.get(`${kunciLukisan(s, n)}.webp`) : null;
-  if (!o) return svg(gambar(s, n), 'public, max-age=3600');
+  const o = env.KARYA ? await env.KARYA.get(`karya/${s.domain}/${n}.webp`) : null;
+  if (!o) return svg(gambarTunggu(s), 'public, max-age=3600');
   return svg(gambarLukisan(s, n, b64(new Uint8Array(await o.arrayBuffer()))), 'public, max-age=604800');
 }
-const tidakAda = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
 export const kontrakSitus = (s) => (ALAMAT.aktif ? ALAMAT.situs?.[s.domain] ?? null : null);
 
@@ -39,18 +55,16 @@ export default {
     const kontrak = kontrakSitus(s);
     let m;
 
-    if (jalur === '/') return html(beranda(s, lang, kontrak));
-    if ((m = jalur.match(/^\/galeri\/(10|[1-9])$/))) return html(halamanGaleri(s, lang, Number(m[1])));
-    if ((m = jalur.match(/^\/aula\/(\d{1,2})$/))) return html(halamanAula(s, lang, Number(m[1]), Math.floor(Date.now() / 86_400_000)), 'public, max-age=600');
-    if (jalur === '/mahakarya') return html(halamanMahakarya(s, lang));
-    if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/)) && sah(Number(m[1]))) return html(halamanNft(s, lang, Number(m[1]), kontrak));
-    if ((m = jalur.match(/^\/nft\/(\d{1,10})$/)) && sah(Number(m[1]))) return json(metadata(s, Number(m[1]), { kontrak }), 200, 'public, max-age=86400');
+    if (jalur === '/') return html(beranda(s, lang, kontrak, await katalog(env, s)));
+    if ((m = jalur.match(/^\/galeri\/(10|[1-9])$/))) return html(halamanGaleri(s, lang, Number(m[1]), await katalog(env, s)));
+    if ((m = jalur.match(/^\/aula\/(\d{1,2})$/))) return html(halamanAula(s, lang, Number(m[1]), await katalog(env, s)));
+    if (jalur === '/mahakarya') return html(halamanMahakarya(s, lang, await katalog(env, s)));
+    if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/)) && sah(Number(m[1]))) return html(halamanNft(s, lang, Number(m[1]), kontrak, await cerita(env, s, Number(m[1]))));
+    if ((m = jalur.match(/^\/nft\/(\d{1,10})$/)) && sah(Number(m[1]))) return json(metadata(s, Number(m[1]), { kontrak, cerita: await cerita(env, s, Number(m[1])) }), 200, 'public, max-age=3600');
     if ((m = jalur.match(/^\/gambar\/(\d{1,10})\.svg$/)) && sah(Number(m[1]))) return karya(env, s, Number(m[1]));
-    if ((m = jalur.match(/^\/karya\/(aula|mahakarya)\/([a-z0-9.]+)\/(\d{2,3})(-k)?\.webp$/)) && m[2] === s.domain) {
-      const o = env.KARYA ? await env.KARYA.get(jalur.slice(7)) : null;
-      if (o) return new Response(o.body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' } });
-      const n = m[1] === 'aula' ? nomorAula(Number(m[3]), 0) : nomorMahakarya(Number(m[3]));
-      return sah(n) ? Response.redirect(`${url.origin}/gambar/${n}.svg${url.search}`, 302) : tidakAda();
+    if ((m = jalur.match(/^\/karya\/([a-z0-9.]+)\/(\d{1,10})(-k)?\.webp$/)) && m[1] === s.domain && sah(Number(m[2]))) {
+      const o = env.KARYA ? await env.KARYA.get(jalur.slice(1)) : null;
+      return o ? new Response(o.body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' } }) : tidakAda();
     }
     if (jalur === '/kontrak.json') return json(metadataKontrak(s), 200, 'public, max-age=86400');
     if (jalur === '/lambang.svg') return svg(lambang(s));
