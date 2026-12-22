@@ -130,4 +130,14 @@ test('paintings: only painted numbers are shown, each with its own painting and 
   assert.deepEqual((await (await worker.fetch(new Request('https://2th.my.id/api/katalog'), { KARYA })).json()).mahakarya, [nomorMahakarya(2)]);
   const kosong = await (await worker.fetch(new Request('https://2th.my.id/aula/4'), { KARYA })).text();
   assert.equal((kosong.match(/class="karya"/g) ?? []).length, 0);
+  // owner, 22 Dec 2026: the company's targets stay private: no class wording, no per-class or per-hall target, only real totals
+  for (const jalur of ['/', '/en/', '/galeri/1', '/en/galeri/1', '/aula/3', '/en/aula/3', '/mahakarya', `/nft/${a}/lihat`, `/en/nft/${a}/lihat`]) {
+    const html = await (await worker.fetch(new Request(`https://2th.my.id${jalur}`), { KARYA })).text();
+    assert.doesNotMatch(html, /kelas|class(?!=)|juta|million|1\.000\.000|1,000,000|\/ 100/i, jalur);
+  }
+  const rumah = await (await worker.fetch(new Request('https://2th.my.id/'), { KARYA })).text();
+  assert.match(rumah, /<strong>3<\/strong> karya di museum ini/); // two hall works + one Masterpiece
+  assert.match(aula, /<strong>2<\/strong> karya di aula ini/);
+  const meta2 = await (await worker.fetch(new Request(`https://2th.my.id/nft/${b}`), { KARYA })).json();
+  assert.ok(!JSON.stringify(meta2).includes('Class'));
 });
