@@ -132,4 +132,72 @@
     if (b) beli(b);
   });
   status().catch(() => {});
+
+  // Member Portal: the visitor's wallet is the membership card; the address is kept only for this browser tab
+  const portal = document.querySelector('[data-portal]');
+  if (portal) {
+    const tx = data.teks || {};
+    const pre = en ? '/en' : '';
+    const $ = (q) => portal.querySelector(q);
+    const pesan = (t) => { $('[data-pesan]').textContent = t || ''; };
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    async function tampil(akun, milikSendiri) {
+      $('[data-akun]').hidden = false;
+      $('[data-alamat-akun]').textContent = `${akun.slice(0, 6)}…${akun.slice(-4)}`;
+      $('[data-keluar]').hidden = !milikSendiri;
+      $('[data-koleksi]').innerHTML = '';
+      pesan(tx.memuat);
+      try {
+        const r = await (await fetch(`/api/koleksi/${akun}`)).json();
+        if (r.error) throw new Error(T('Jaringan Base sedang sibuk, coba lagi sebentar.', 'The Base network is busy, please try again shortly.'));
+        const daftar = r.karya || [];
+        $('[data-jumlah]').textContent = `${new Intl.NumberFormat(en ? 'en-US' : 'id-ID').format(daftar.length)} ${tx.dimiliki}`;
+        pesan(daftar.length ? '' : tx.kosong);
+        $('[data-koleksi]').innerHTML = daftar.map((k) => `<a class="karya" href="${pre}/nft/${k.nomor}/lihat"><img src="/gambar/${k.nomor}.svg" alt="" loading="lazy" width="300" height="300"><span>${esc((en ? k.judul_en : k.judul) || k.judul_en || `No. ${k.nomor}`)}</span></a>`).join('');
+      } catch (e) { pesan(e?.message || String(e)); }
+    }
+    const simpan = sessionStorage.getItem('th-member');
+    if (simpan) tampil(simpan, true);
+    $('[data-masuk]').addEventListener('click', async () => {
+      try { const { akun } = await dompet(); sessionStorage.setItem('th-member', akun.toLowerCase()); tampil(akun.toLowerCase(), true); }
+      catch (e) { pesan(e?.code === 4001 ? T('Dibatalkan.', 'Cancelled.') : e?.message || String(e)); }
+    });
+    $('[data-alamat]').addEventListener('submit', (e) => { e.preventDefault(); const a = new FormData(e.target).get('a').trim().toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a)) tampil(a, false); });
+    $('[data-keluar]').addEventListener('click', () => { sessionStorage.removeItem('th-member'); $('[data-akun]').hidden = true; $('[data-koleksi]').innerHTML = ''; pesan(''); });
+  }
+  const nav = document.querySelector('.nav-member');
+  if (nav && sessionStorage.getItem('th-member')) nav.classList.add('masuk');
+
+  // a painting opens large on a dark wall, closes with a click or Escape
+  const lukisanBesar = document.querySelector('.rinci > img');
+  if (lukisanBesar) {
+    lukisanBesar.classList.add('bisa-perbesar');
+    lukisanBesar.setAttribute('tabindex', '0');
+    const buka = () => {
+      const d = document.createElement('div');
+      d.className = 'layar-penuh'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true');
+      d.innerHTML = `<img src="${lukisanBesar.src}" alt="${esc2(lukisanBesar.alt)}"><button class="tutup" aria-label="${T('Tutup', 'Close')}">×</button>`;
+      const tutup = () => { d.remove(); removeEventListener('keydown', kunci); lukisanBesar.focus(); };
+      const kunci = (e) => { if (e.key === 'Escape') tutup(); };
+      d.addEventListener('click', tutup); addEventListener('keydown', kunci);
+      document.body.appendChild(d); d.querySelector('.tutup').focus();
+    };
+    const esc2 = (v) => String(v ?? '').replace(/"/g, '&quot;');
+    lukisanBesar.addEventListener('click', buka);
+    lukisanBesar.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(); } });
+  }
+
+  // cards lean gently toward the pointer, like a framed work catching the light (not for reduced motion or touch)
+  if (!tenang && matchMedia('(hover: hover)').matches) {
+    document.addEventListener('pointermove', (e) => {
+      const k = e.target.closest?.('.karya, .kartu');
+      document.querySelectorAll('.condong').forEach((x) => { if (x !== k) { x.classList.remove('condong'); x.style.transform = ''; } });
+      if (!k) return;
+      const r = k.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5; const y = (e.clientY - r.top) / r.height - 0.5;
+      k.classList.add('condong');
+      k.style.transform = `perspective(700px) rotateY(${(x * 6).toFixed(2)}deg) rotateX(${(-y * 6).toFixed(2)}deg) translateY(-3px)`;
+      k.style.setProperty('--cahaya-x', `${((x + 0.5) * 100).toFixed(0)}%`); k.style.setProperty('--cahaya-y', `${((y + 0.5) * 100).toFixed(0)}%`);
+    }, { passive: true });
+  }
 })();

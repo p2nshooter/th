@@ -21,6 +21,7 @@ const TEKS = {
     belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap $10. Pembayaran ETH memakai harga ETH/USD Chainlink saat transaksi; kelebihan langsung dikembalikan ke dompet Anda.',
     kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', sifat: 'Sifat', sGaleri: 'Galeri', sSlot: 'Slot', sGaya: 'Gaya', sPalet: 'Palet', sSuasana: 'Suasana', sEra: 'Era', sSubjek: 'Subjek', sOrientasi: 'Orientasi', persegi: 'Persegi', sEdisi: 'Edisi', sKreator: 'Kreator', sTahun: 'Tahun', jelajahi: 'Jelajahi galeri', sambut: 'Museum karya seni digital', diMuseum: 'karya di museum ini', diGaleri: 'karya di galeri ini', diAula: 'karya di aula ini', terbaru: 'Karya terbaru', seri: 'Seri',
     pilihan: 'Koleksi aula ini', halaman: 'Karya lain', tampil: 'karya sudah tampil', aulaKosong: 'Karya aula ini sedang dilukis dan tampil di sini begitu selesai.', ceritaJudul: 'Tentang karya ini',
+    member: 'Portal Member', memberJudul: 'Koleksi Saya', memberAjak: 'Masuk dengan dompet Anda untuk melihat karya yang Anda miliki di museum ini. Tanpa kata sandi dan tanpa data pribadi: dompet Anda adalah kartu anggota.', masuk: 'Masuk dengan dompet', keluar: 'Keluar', atauAlamat: 'atau lihat koleksi sebuah alamat', lihat: 'Lihat', memuat: 'Membaca koleksi dari jaringan Base…', kosong: 'Belum ada karya museum ini di dompet tersebut.', anggota: 'Anggota', dimiliki: 'karya dimiliki', perbesar: 'Perbesar', tutup: 'Tutup',
   },
   en: {
     galeri: 'Gallery', aula: 'Hall', harga: 'Price', beli: 'Buy', bayarEth: 'Pay with ETH', bayarUsdc: 'Pay with USDC',
@@ -29,6 +30,7 @@ const TEKS = {
     belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'The price is fixed at $10. ETH payments use the Chainlink ETH/USD price at the moment of the transaction; any surplus goes straight back to your wallet.',
     kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', sifat: 'Traits', sGaleri: 'Gallery', sSlot: 'Slot', sGaya: 'Style', sPalet: 'Palette', sSuasana: 'Mood', sEra: 'Era', sSubjek: 'Subject', sOrientasi: 'Orientation', persegi: 'Square', sEdisi: 'Edition', sKreator: 'Creator', sTahun: 'Year', jelajahi: 'Explore the galleries', sambut: 'A museum of digital fine art', diMuseum: 'works in this museum', diGaleri: 'works in this gallery', diAula: 'works in this hall', terbaru: 'Latest works', seri: 'Serial',
     pilihan: 'The collection of this hall', halaman: 'More works', tampil: 'works on view', aulaKosong: 'The works of this hall are being painted and appear here as soon as they are finished.', ceritaJudul: 'About this work',
+    member: 'Member Portal', memberJudul: 'My Collection', memberAjak: 'Sign in with your wallet to see the works you own in this museum. No password and no personal data: your wallet is your membership card.', masuk: 'Sign in with wallet', keluar: 'Sign out', atauAlamat: 'or view the collection of an address', lihat: 'View', memuat: 'Reading the collection from the Base network…', kosong: 'This wallet holds no works of this museum yet.', anggota: 'Member', dimiliki: 'works owned', perbesar: 'Enlarge', tutup: 'Close',
   },
 };
 
@@ -74,7 +76,7 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
 <link rel="alternate" hreflang="id" href="https://${s.domain}${jalur || '/'}"><link rel="alternate" hreflang="en" href="https://${s.domain}/en${jalur}">
 <style>:root{--utama:${p.utama};--gelap:${p.gelap};--aksen:${p.aksen};--terang:${p.terang};--huruf:${p.huruf}}</style></head>
 <body data-tata="${rupaDari(s).tata}" data-motif="${rupaDari(s).motif}" data-kartu="${rupaDari(s).kartu}"><header class="kepala"><a class="merek" href="${pre}/"><img src="/lambang.svg" alt="" width="36" height="36"><span>${esc(s.brand)}</span></a>
-<nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
+<nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a class="nav-member" href="${pre}/member">${t.member}</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
 <main>${isi}</main>
 <footer class="kaki"><p>${esc(s.brand)} · ${esc(s.tagline)} · ${t.jaringan}</p></footer>
 <script id="th-data" type="application/json">${JSON.stringify({ lang, ...data }).replace(/</g, '\\u003c')}</script><script src="/dompet.js" defer></script><script src="/th.js" defer></script></body></html>`;
@@ -155,6 +157,17 @@ export function halamanNft(s, lang, n, alamat, cerita = null) {
   return kerangka(s, lang, `/nft/${n}/lihat`, jdl ? `${jdl} · ${judul(s, n)}` : judul(s, n), `<p><a href="${kembali}">← ${t.kembali}</a></p><div class="rinci"><img src="/gambar/${n}.svg" alt="${esc(jdl ?? judul(s, n))}" width="600" height="600" loading="eager">
 <div><h1>${esc(jdl ?? judul(s, n))}</h1>${jdl ? `<p class="tagline">${esc(judul(s, n))}</p>` : ''}${narasi ? `<h2>${t.ceritaJudul}</h2><p class="narasi">${esc(narasi)}</p>` : ''}${kartuSifat}<dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
 <section class="catatan"><p>${t.semuaHarga}</p></section>`, { nomor: [n], kontrak: alamat });
+}
+
+export function halamanMember(s, lang, alamat) {
+  const t = TEKS[lang];
+  const pre = lang === 'en' ? '/en' : '';
+  return kerangka(s, lang, '/member', t.member, `<p><a href="${pre}/">← ${t.kembali}</a></p><section class="portal" data-portal>
+<p class="sambut">${t.member}</p><h1>${t.memberJudul}</h1><p class="ajak">${t.memberAjak}</p>
+<div class="portal-masuk"><button class="tombol" data-masuk>${t.masuk}</button>
+<form class="portal-alamat" data-alamat><label>${t.atauAlamat}<input name="a" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…" pattern="0x[0-9a-fA-F]{40}" required></label><button class="tombol kedua">${t.lihat}</button></form></div>
+<div class="portal-akun" data-akun hidden><span class="lencana">${t.anggota}</span><strong data-alamat-akun></strong><span data-jumlah></span><button class="tombol kedua" data-keluar>${t.keluar}</button></div>
+<p class="pesan" role="status" data-pesan></p><div class="kisi kecil-kisi" data-koleksi></div></section>`, { kontrak: alamat, member: true, teks: { memuat: t.memuat, kosong: t.kosong, dimiliki: t.dimiliki } });
 }
 
 export function lambang(s) {
