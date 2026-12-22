@@ -2,13 +2,15 @@ name: situs th (Worker)
 
 # The nine th websites as one Cloudflare Worker in THIS repository's own Cloudflare account (CLOUDFLARE_* secrets of
 # this repository only). Tests on every pull request; on main the Worker is published to workers.dev and checked there.
-# The custom domains stay on the old static sites until the owner switches them (Master A.1 §8).
+# Domains (owner, 22 Dec 2026): 1th–9th.my.id move from the old static Pages projects to this Worker, one by one, each only
+# after the Worker answers for it; a domain that fails goes straight back to its Pages project (which is never deleted).
+# rebuy.my.id stays on its Pages project.
 on:
   pull_request:
-    paths: [app/**, .github/workflows/app.yml]
+    paths: [app/**, ops/th/**, .github/workflows/app.yml]
   push:
     branches: [main]
-    paths: [app/**, .github/workflows/app.yml]
+    paths: [app/**, ops/th/**, .github/workflows/app.yml]
   workflow_dispatch:
 
 permissions:
@@ -58,4 +60,26 @@ jobs:
           done
           curl -s "$URL/api/sehat?situs=1th.my.id"; echo
           [ "$gagal" = 0 ] && echo "semua halaman 200"
+          exit $gagal
+      - name: Domains 1th–9th.my.id on the Worker
+        if: github.event_name != 'pull_request'
+        working-directory: .
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          URL_WORKER: ${{ env.URL }}
+        run: |
+          gagal=0
+          for n in 1 2 3 4 5 6 7 8 9; do
+            d="${n}th.my.id"
+            echo "::group::$d"
+            if ! ZONA="$d" PROYEK="axto-${n}th" WORKER=th node ops/th/worker-domain.mjs; then
+              echo "::error::$d belum pindah ke Worker; dikembalikan ke Pages"
+              PAGES_PROYEK="axto-${n}th" PAGES_ZONA="$d" PAGES_WAJIB=/ PAGES_PERIKSA=/en/ node ops/statis/pages.mjs domain || echo "::error::$d: kembali ke Pages juga gagal"
+              gagal=1
+            fi
+            echo "::endgroup::"
+          done
+          for n in 1 2 3 4 5 6 7 8 9; do printf '%-12s %s\n' "${n}th.my.id" "$(curl -s --max-time 15 "https://${n}th.my.id/api/sehat")"; done
           exit $gagal
