@@ -129,7 +129,8 @@ async function utama() {
   await pastikanEmber();
   const katalog = {};
   for (const d of DUNIA) katalog[d.domain] = await ambilJson(`katalog/${d.domain}.json`, { aula: {}, mahakarya: [] });
-  const ada = (dom, n) => n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n));
+  const jalan = new Set((await ambilJson('antrean/kaggle.json', { nomor: [] })).nomor.map(([dd, nn]) => `${dd}|${nn}`));
+  const ada = (dom, n) => jalan.has(`${dom}|${n}`) || n >= 1_000_000_001 ? katalog[dom].mahakarya.includes(n) : Object.values(katalog[dom].aula).some((l) => l.includes(n));
   const jumlah = () => Object.values(katalog).reduce((a, k) => a + k.mahakarya.length + Object.values(k.aula).reduce((b, l) => b + l.length, 0), 0);
   const ubah = new Set();
   const tambah = (dom, n) => {
@@ -138,7 +139,17 @@ async function utama() {
     else (k.aula[String(Math.floor(n / 10_000_000))] ??= []).push(n);
     ubah.add(dom);
   };
-  const simpanKatalog = async () => { for (const dom of ubah) await simpan(`katalog/${dom}.json`, JSON.stringify(katalog[dom]), 'application/json'); ubah.clear(); };
+  const simpanKatalog = async () => {
+    for (const dom of ubah) {
+      // re-read first and keep what the Kaggle lane added meanwhile
+      const kini = await ambilJson(`katalog/${dom}.json`, { aula: {}, mahakarya: [] });
+      const k = katalog[dom];
+      k.mahakarya = [...new Set([...kini.mahakarya, ...k.mahakarya])];
+      for (const [a, l] of Object.entries(kini.aula)) k.aula[a] = [...new Set([...l, ...(k.aula[a] ?? [])])];
+      await simpan(`katalog/${dom}.json`, JSON.stringify(k), 'application/json');
+    }
+    ubah.clear();
+  };
 
   // the first hall paintings (one per hall, 22 Dec) become the works of their hall's first number, with a story added
   for (const d of DUNIA) {
