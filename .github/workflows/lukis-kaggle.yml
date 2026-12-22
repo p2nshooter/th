@@ -1,0 +1,54 @@
+name: th paintings on Kaggle (free GPU)
+
+# The second painting lane of 1th–9th.my.id: this repository's own free Kaggle GPU quota (about 30 hours a week).
+# Each run sends a batch of works (story + painting each) to a private Kaggle notebook, waits for it and brings the
+# paintings into R2 (ops/lukis/kaggle.mjs). Numbers the Workers AI lane is painting are skipped and vice versa.
+
+on:
+  schedule:
+    - cron: '30 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      jumlah:
+        description: "Works in this batch"
+        required: false
+        default: '1500'
+      menit:
+        description: "Most minutes the notebook may run"
+        required: false
+        default: '290'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: th-kaggle
+  cancel-in-progress: false
+
+jobs:
+  kaggle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+      BATAS_DETIK: ${{ (inputs.menit || '290') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: python3 -m pip install -q "kaggle>=2.2"
+      - name: Prepare the batch
+        run: |
+          export BATAS_DETIK=$(( BATAS_DETIK * 60 ))
+          node ops/lukis/kaggle.mjs siapkan "${{ inputs.jumlah || '1500' }}" /tmp/run.py
+      - name: Paint on Kaggle
+        run: python3 ops/lukis/kaggle/dorong.py /tmp/run.py /tmp/keluar
+      - name: Bring the paintings into R2
+        if: always()
+        run: node ops/lukis/kaggle.mjs unggah /tmp/keluar/out
