@@ -9,15 +9,16 @@ elif not os.environ.get('KAGGLE_API_TOKEN'): os.environ.pop('KAGGLE_API_TOKEN', 
 from kaggle.api.kaggle_api_extended import KaggleApi
 api = KaggleApi(); api.authenticate(); user = api.get_config_value('username')
 if not user: raise SystemExit('kaggle: no account (KAGGLE_USERNAME + KAGGLE_KEY or KAGGLE_API_TOKEN missing)')
-print('kaggle: signed in with this repository\'s Kaggle account', flush=True)
+import hashlib
+print('kaggle: signed in with this repository\'s Kaggle account, fingerprint', hashlib.sha256(user.lower().encode()).hexdigest()[:10], flush=True)
 slug = f'th-lukis-{time.strftime("%Y%m%d-%H%M", time.gmtime())}'
 work = Path(tempfile.mkdtemp()); (work / 'run.py').write_text(Path(code).read_text())
 (work / 'kernel-metadata.json').write_text(json.dumps({'id': f'{user}/{slug}', 'title': slug, 'code_file': 'run.py', 'language': 'python', 'kernel_type': 'script', 'is_private': True, 'enable_gpu': True, 'enable_internet': True, 'machine_shape': 'NvidiaTeslaT4'}))
-until = time.time() + 3600
+until = time.time() + 4 * 3600  # wait for a free GPU slot (two at a time per account), as the film engine does
 while True:
     r = api.kernels_push(str(work)); err = getattr(r, 'error', None)
     if not err: break
-    if 'session count' in str(err) and time.time() < until: print('kaggle: GPU slots busy, waiting', flush=True); time.sleep(180); continue
+    if ('session count' in str(err) or 'Maximum batch GPU' in str(err)) and time.time() < until: print('kaggle: GPU slots busy, waiting', flush=True); time.sleep(180); continue
     raise SystemExit(f'kaggle: push refused: {err}')
 ref = f'{user}/{slug}'; print('kaggle: session started', flush=True); last = None; t0 = time.time()
 while True:

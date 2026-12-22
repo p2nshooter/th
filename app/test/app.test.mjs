@@ -127,6 +127,7 @@ test('paintings: only painted numbers are shown, each with its own painting and 
   const meta = await (await worker.fetch(new Request(`https://2th.my.id/nft/${a}`), { KARYA })).json();
   assert.match(meta.name, /^Dew on the Fern — /);
   assert.match(meta.description, /^A fern at dawn\./);
+  assert.deepEqual((await (await worker.fetch(new Request('https://2th.my.id/api/katalog'), { KARYA })).json()).mahakarya, [nomorMahakarya(2)]);
   const kosong = await (await worker.fetch(new Request('https://2th.my.id/aula/4'), { KARYA })).text();
   assert.equal((kosong.match(/class="karya"/g) ?? []).length, 0);
 });
