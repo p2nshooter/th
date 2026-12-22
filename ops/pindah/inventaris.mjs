@@ -22,20 +22,21 @@ async function daftar(prefix) {
   const hasil = [];
   for (;;) {
     const u = `${CF}/objects?per_page=1000&prefix=${encodeURIComponent(prefix)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
-    const j = await (await fetch(u, { headers: H })).json();
+    const j = await (await fetch(u, { headers: H, signal: AbortSignal.timeout(60_000) })).json();
     if (!j.success) throw new Error(`list ${prefix}: ${(j.errors ?? []).map((e) => e.code + ' ' + e.message).join('; ')}`);
     hasil.push(...j.result.map((o) => ({ key: o.key, size: o.size })));
-    if (!j.result_info?.is_truncated || !j.result_info?.cursor) break;
+    if (!j.result_info?.is_truncated || !j.result_info?.cursor || j.result_info.cursor === cursor || !j.result.length) break;
     cursor = j.result_info.cursor;
+    if (hasil.length % 10000 < 1000) console.log(`  ${prefix}: ${hasil.length} berkas…`);
   }
   return hasil;
 }
 async function rpc(method, params) {
   for (let i = 0; ; i++) {
-    const r = await fetch(RPC[giliran++ % RPC.length], { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-    const j = await r.json().catch(() => null);
+    const r = await fetch(RPC[giliran++ % RPC.length], { signal: AbortSignal.timeout(20_000), method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).catch(() => null);
+    const j = r ? await r.json().catch(() => null) : null;
     if (j && 'result' in j) return j.result;
-    if (i >= 11) throw new Error(j?.error?.message || `rpc ${r.status}`);
+    if (i >= 11) throw new Error(j?.error?.message || `rpc ${r?.status}`);
     await new Promise((s) => setTimeout(s, 1500 * (i + 1)));
   }
 }
@@ -50,6 +51,7 @@ const TRANSFER = '0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523
 const NOL = '0x' + '0'.repeat(64);
 let total = { kat: 0, besar: 0, kecil: 0, cerita: 0, ukuran: 0, jual: 0 };
 for (const d of DUNIA) {
+  console.log(`… ${d.domain}`);
   const obj = await daftar(`karya/${d.domain}/`);
   const besar = obj.filter((o) => /\/\d+\.webp$/.test(o.key)).length;
   const kecil = obj.filter((o) => /-k\.webp$/.test(o.key)).length;
