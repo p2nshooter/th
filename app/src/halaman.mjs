@@ -19,7 +19,7 @@ const TEKS = {
     mahakarya: 'Galeri Masterpiece', lihatSemua: 'Lihat aula', masukAula: 'Masuk', karya: 'karya', tersedia: 'Tersedia', terjual: 'Terjual',
     pemilik: 'Pemilik', jaringan: 'Jaringan Base', semuaHarga: 'Setiap karya $10, dibayar dengan USDC atau ETH di jaringan Base. Karya yang sudah dimiliki ditandai Terjual.',
     belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap $10. Pembayaran ETH memakai harga ETH/USD Chainlink saat transaksi; kelebihan langsung dikembalikan ke dompet Anda.',
-    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', diMuseum: 'karya di museum ini', diGaleri: 'karya di galeri ini', diAula: 'karya di aula ini', terbaru: 'Karya terbaru', seri: 'Seri',
+    kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', sifat: 'Sifat', sGaleri: 'Galeri', sSlot: 'Slot', sGaya: 'Gaya', sPalet: 'Palet', sSuasana: 'Suasana', sEra: 'Era', sSubjek: 'Subjek', sOrientasi: 'Orientasi', persegi: 'Persegi', sEdisi: 'Edisi', sKreator: 'Kreator', sTahun: 'Tahun', diMuseum: 'karya di museum ini', diGaleri: 'karya di galeri ini', diAula: 'karya di aula ini', terbaru: 'Karya terbaru', seri: 'Seri',
     pilihan: 'Koleksi aula ini', halaman: 'Karya lain', tampil: 'karya sudah tampil', aulaKosong: 'Karya aula ini sedang dilukis dan tampil di sini begitu selesai.', ceritaJudul: 'Tentang karya ini',
   },
   en: {
@@ -27,7 +27,7 @@ const TEKS = {
     mahakarya: 'Masterpiece Gallery', lihatSemua: 'View halls', masukAula: 'Enter', karya: 'works', tersedia: 'Available', terjual: 'Sold',
     pemilik: 'Owner', jaringan: 'Base network', semuaHarga: 'Every work is $10, paid in USDC or ETH on Base. Works that already have an owner are marked Sold out.',
     belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'The price is fixed at $10. ETH payments use the Chainlink ETH/USD price at the moment of the transaction; any surplus goes straight back to your wallet.',
-    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', diMuseum: 'works in this museum', diGaleri: 'works in this gallery', diAula: 'works in this hall', terbaru: 'Latest works', seri: 'Serial',
+    kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', sifat: 'Traits', sGaleri: 'Gallery', sSlot: 'Slot', sGaya: 'Style', sPalet: 'Palette', sSuasana: 'Mood', sEra: 'Era', sSubjek: 'Subject', sOrientasi: 'Orientation', persegi: 'Square', sEdisi: 'Edition', sKreator: 'Creator', sTahun: 'Year', diMuseum: 'works in this museum', diGaleri: 'works in this gallery', diAula: 'works in this hall', terbaru: 'Latest works', seri: 'Serial',
     pilihan: 'The collection of this hall', halaman: 'More works', tampil: 'works on view', aulaKosong: 'The works of this hall are being painted and appear here as soon as they are finished.', ceritaJudul: 'About this work',
   },
 };
@@ -110,8 +110,15 @@ export function halamanNft(s, lang, n, alamat, cerita = null) {
     : `<p class="kecil">${t.belumBuka}</p>`;
   const jdl = cerita?.[`judul_${lang}`] ?? cerita?.judul_en ?? null;
   const narasi = cerita?.[`narasi_${lang}`] ?? null;
+  const sf = cerita?.sifat ?? {};
+  const kotak = [
+    [t.sGaleri, l.mahakarya ? s.mahakarya : tempat.galeri], [t.sSlot, l.mahakarya ? t.mahakarya : tempat.aula],
+    [t.sGaya, sf.gaya], [t.sPalet, sf.palet], [t.sSuasana, sf.suasana], [t.sEra, sf.era], [t.sSubjek, sf.subjek],
+    [t.sOrientasi, t.persegi], [t.sEdisi, '1/1'], [t.sKreator, s.brand], [t.sTahun, String(cerita?.dilukis ?? '2026').slice(0, 4)],
+  ].filter(([, v]) => v);
+  const kartuSifat = cerita ? `<details class="sifat" open><summary>${t.sifat} <span class="lencana">${kotak.length}</span></summary><div class="kotak-sifat">${kotak.map(([k, v]) => `<div><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div></details>` : '';
   return kerangka(s, lang, `/nft/${n}/lihat`, jdl ? `${jdl} · ${judul(s, n)}` : judul(s, n), `<p><a href="${kembali}">← ${t.kembali}</a></p><div class="rinci"><img src="/gambar/${n}.svg" alt="${esc(jdl ?? judul(s, n))}" width="600" height="600" loading="eager">
-<div><h1>${esc(jdl ?? judul(s, n))}</h1>${jdl ? `<p class="tagline">${esc(judul(s, n))}</p>` : ''}${narasi ? `<h2>${t.ceritaJudul}</h2><p class="narasi">${esc(narasi)}</p>` : ''}<dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
+<div><h1>${esc(jdl ?? judul(s, n))}</h1>${jdl ? `<p class="tagline">${esc(judul(s, n))}</p>` : ''}${narasi ? `<h2>${t.ceritaJudul}</h2><p class="narasi">${esc(narasi)}</p>` : ''}${kartuSifat}<dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
 <section class="catatan"><p>${t.semuaHarga}</p></section>`, { nomor: [n], kontrak: alamat });
 }
 
