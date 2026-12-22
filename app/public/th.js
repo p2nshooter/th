@@ -148,13 +148,46 @@
       $('[data-koleksi]').innerHTML = '';
       pesan(tx.memuat);
       try {
-        const r = await (await fetch(`/api/koleksi/${akun}`)).json();
-        if (r.error) throw new Error(T('Jaringan Base sedang sibuk, coba lagi sebentar.', 'The Base network is busy, please try again shortly.'));
-        const daftar = r.karya || [];
+        const daftar = await koleksiDari(akun);
         $('[data-jumlah]').textContent = `${new Intl.NumberFormat(en ? 'en-US' : 'id-ID').format(daftar.length)} ${tx.dimiliki}`;
         pesan(daftar.length ? '' : tx.kosong);
         $('[data-koleksi]').innerHTML = daftar.map((k) => `<a class="karya" href="${pre}/nft/${k.nomor}/lihat"><img src="/gambar/${k.nomor}.svg" alt="" loading="lazy" width="300" height="300"><span>${esc((en ? k.judul_en : k.judul) || k.judul_en || `No. ${k.nomor}`)}</span></a>`).join('');
       } catch (e) { pesan(e?.message || String(e)); }
+    }
+    // owner of every painted work of this site in one Multicall3 call per thousand works, read from the visitor's browser
+    const kata = (v) => BigInt(v).toString(16).padStart(64, '0');
+    const panggil = (k, nomor) => {
+      const alamat = k.slice(2).toLowerCase().padStart(64, '0'); let kepala = ''; let badan = '';
+      nomor.forEach((x, i) => { kepala += kata(nomor.length * 32 + i * 160); badan += alamat + kata(64) + kata(36) + (`6352211e${kata(x)}`).padEnd(128, '0'); });
+      return `0xbce38bd7${kata(0)}${kata(64)}${kata(nomor.length)}${kepala}${badan}`;
+    };
+    const baca = (hex, banyak) => {
+      const h = hex.slice(2); const w = (i) => h.slice(i * 2, i * 2 + 64); const awal = parseInt(w(0), 16); const n = parseInt(w(awal), 16); const out = [];
+      for (let i = 0; i < Math.min(n, banyak); i++) {
+        const t = awal + 32 + parseInt(w(awal + 32 + i * 32), 16); const b = t + parseInt(w(t + 32), 16);
+        out.push(parseInt(w(t), 16) === 1 && parseInt(w(b), 16) >= 32 ? `0x${w(b + 32).slice(24)}` : null);
+      }
+      return out;
+    };
+    async function koleksiDari(akun) {
+      const s = await situs();
+      if (!s.kontrak) return [];
+      const kat = await (await fetch('/api/katalog')).json();
+      const semua = [...Object.values(kat.aula || {}).flat(), ...(kat.mahakarya || [])];
+      const milik = [];
+      for (let i = 0; i < semua.length; i += 1000) {
+        const potong = semua.slice(i, i + 1000);
+        const r = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: '0xcA11bde05977b3631167028862bE2a173976CA11', data: panggil(s.kontrak, potong) }, 'latest'] }) });
+        const j = await r.json();
+        if (!j.result) throw new Error(T('Jaringan Base sedang sibuk, coba lagi sebentar.', 'The Base network is busy, please try again shortly.'));
+        baca(j.result, potong.length).forEach((p, k) => { if (p === akun) milik.push(potong[k]); });
+      }
+      const hasil = [];
+      for (const n of milik.sort((a, b) => a - b).slice(0, 200)) {
+        let nama = null; try { nama = (await (await fetch(`/nft/${n}`)).json()).name; } catch { /* keep the number */ }
+        hasil.push({ nomor: n, judul: nama, judul_en: nama });
+      }
+      return hasil;
     }
     const simpan = sessionStorage.getItem('th-member');
     if (simpan) tampil(simpan, true);
