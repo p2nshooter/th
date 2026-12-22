@@ -13,6 +13,10 @@ on:
         type: choice
         options: [simulasi, terbit]
         default: simulasi
+  # a push to the working branch runs the simulation only, with no secret at all (nothing can be sent)
+  push:
+    branches: [claude/th-kontrak]
+    paths: [contracts/**, .github/workflows/terbit-kontrak.yml]
 
 permissions:
   contents: read
@@ -37,9 +41,9 @@ jobs:
       - run: npm test
       - name: Terbit
         env:
-          MODE: ${{ inputs.mode }}
-          ETH_KUNCI: ${{ secrets.GAS_WALLET_PRIVATE_KEY }}
-          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'simulasi' }}
+          ETH_KUNCI: ${{ github.event_name == 'workflow_dispatch' && secrets.GAS_WALLET_PRIVATE_KEY || '' }}
+          ETHERSCAN_API_KEY: ${{ github.event_name == 'workflow_dispatch' && secrets.ETHERSCAN_API_KEY || '' }}
         run: node scripts/terbit.mjs
       - name: Simpan catatan terbit
         if: always()
