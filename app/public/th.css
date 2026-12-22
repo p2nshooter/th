@@ -44,3 +44,4 @@ dd{margin:0;overflow-wrap:anywhere}
 @media (max-width:760px){.rinci{grid-template-columns:1fr}.kartu.lebar{grid-template-columns:1fr}.kepala{position:static}}
 
 .lukis{display:block;aspect-ratio:1;overflow:hidden;background:var(--gelap)}.lukis img{display:block;width:100%;height:100%;object-fit:cover}
+.lukis.kosong{display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,color-mix(in srgb,var(--aksen) 30%,var(--gelap)),var(--gelap))}.lukis.kosong em{font-size:.8rem;opacity:.75}.narasi{line-height:1.65;max-width:42rem}

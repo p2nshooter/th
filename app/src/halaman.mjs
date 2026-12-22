@@ -1,11 +1,15 @@
 /** HTML of the nine th websites: one world each (palette, typeface, names), Indonesian at / and English at /en/. */
-import { KELAS, PER_KELAS, formatUsd, hargaUsdc, judul, kunciLukisan, letak, namaTempat, nomorAula, nomorMahakarya, potong } from './inti.mjs';
+import { KELAS, formatUsd, hargaUsdc, judul, letak, namaTempat, nomorAula, nomorMahakarya, terlukis } from './inti.mjs';
 
-/** a tile's picture: the hall's painting (one shared small file per hall) shown with this number's own framing */
-export function lukisan(s, n) {
-  const { z, x, y } = potong(s, n);
-  return `<span class="lukis"><img loading="lazy" src="/karya/${kunciLukisan(s, n)}-k.webp" alt="" style="transform:scale(${z});transform-origin:${x}% ${y}%"></span>`;
+/** a tile's picture: the number's own painting, or a quiet "being painted" panel */
+export function lukisan(s, n, kat, lang = 'id') {
+  return terlukis(kat, n)
+    ? `<span class="lukis"><img loading="lazy" src="/karya/${s.domain}/${n}-k.webp" alt=""></span>`
+    : `<span class="lukis kosong"><em>${lang === 'en' ? 'Being painted' : 'Sedang dilukis'}</em></span>`;
 }
+/** painted numbers of a hall (oldest first) */
+const diAula = (kat, indeks) => (kat?.aula?.[String(indeks)] ?? []).slice();
+const pertamaDiGaleri = (kat, g) => { for (let a = 0; a < 10; a++) { const l = diAula(kat, g * 10 + a); if (l.length) return l[0]; } return null; };
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
@@ -16,7 +20,7 @@ const TEKS = {
     pemilik: 'Pemilik', jaringan: 'Jaringan Base', semuaHarga: 'Setiap karya $10, dibayar dengan USDC atau ETH di jaringan Base. Karya yang sudah dimiliki ditandai Terjual.',
     belumBuka: 'Penjualan dibuka setelah kontrak situs ini aktif di jaringan Base.', sambung: 'Sambungkan dompet', harap: 'Harga tetap $10. Pembayaran ETH memakai harga ETH/USD Chainlink saat transaksi; kelebihan langsung dikembalikan ke dompet Anda.',
     kembali: 'Kembali', nomor: 'Nomor', bahasa: 'English', kelasKarya: 'karya per kelas', semuaKelas: 'Sepuluh kelas, masing-masing satu juta karya, semuanya $10.',
-    pilihan: 'Pilihan karya hari ini', halaman: 'Karya lain',
+    pilihan: 'Karya di aula ini', halaman: 'Karya lain', dilukis: 'Karya kelas ini sedang dilukis dan tampil di sini begitu selesai.', tampil: 'karya sudah tampil', aulaKosong: 'Karya aula ini sedang dilukis dan tampil di sini begitu selesai.', ceritaJudul: 'Tentang karya ini',
   },
   en: {
     galeri: 'Gallery', aula: 'Hall', kelas: 'Class', harga: 'Price', beli: 'Buy', bayarEth: 'Pay with ETH', bayarUsdc: 'Pay with USDC',
@@ -24,7 +28,7 @@ const TEKS = {
     pemilik: 'Owner', jaringan: 'Base network', semuaHarga: 'Every work is $10, paid in USDC or ETH on Base. Works that already have an owner are marked Sold out.',
     belumBuka: 'Sales open once this website’s contract is live on Base.', sambung: 'Connect wallet', harap: 'The price is fixed at $10. ETH payments use the Chainlink ETH/USD price at the moment of the transaction; any surplus goes straight back to your wallet.',
     kembali: 'Back', nomor: 'Number', bahasa: 'Indonesia', kelasKarya: 'works per class', semuaKelas: 'Ten classes of one million works each, all at $10.',
-    pilihan: 'Today’s selection', halaman: 'More works',
+    pilihan: 'Works in this hall', halaman: 'More works', dilukis: 'Works of this class are being painted and appear here as soon as they are finished.', tampil: 'works on view', aulaKosong: 'The works of this hall are being painted and appear here as soon as they are finished.', ceritaJudul: 'About this work',
   },
 };
 
@@ -48,54 +52,53 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
 <script id="th-data" type="application/json">${JSON.stringify({ lang, ...data }).replace(/</g, '\\u003c')}</script><script src="/dompet.js" defer></script><script src="/th.js" defer></script></body></html>`;
 }
 
-export function beranda(s, lang, alamat) {
+export function beranda(s, lang, alamat, kat) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
-  const galeri = s.galeri.map((g, i) => `<a class="kartu" href="${pre}/galeri/${i + 1}">${lukisan(s, nomorAula(i * 10, 0))}<h3>${esc(g.nama)}</h3><p>${esc(g.tema)}</p><span class="kecil">10 ${t.aula} · ${t.lihatSemua}</span></a>`).join('');
+  const galeri = s.galeri.map((g, i) => `<a class="kartu" href="${pre}/galeri/${i + 1}">${lukisan(s, pertamaDiGaleri(kat, i) ?? nomorAula(i * 10, 0), kat, lang)}<h3>${esc(g.nama)}</h3><p>${esc(g.tema)}</p><span class="kecil">10 ${t.aula} · ${t.lihatSemua}</span></a>`).join('');
   return kerangka(s, lang, '', s.brand, `<section class="pahlawan"><h1>${esc(s.brand)}</h1><p class="tagline">${esc(s.tagline)}</p><p>${esc(lang === 'id' ? s.identitas : s.tagline)}</p></section>
 <section id="galeri"><h2>${t.galeri}</h2><div class="kisi">${galeri}</div></section>
-<section><h2>${esc(s.mahakarya)}</h2><a class="kartu lebar" href="${pre}/mahakarya">${lukisan(s, nomorMahakarya(1))}<div><h3>${t.mahakarya}</h3><p>100 ${t.karya} · ${formatUsd(hargaUsdc(nomorMahakarya(1)))}</p></div></a></section>
+<section><h2>${esc(s.mahakarya)}</h2><a class="kartu lebar" href="${pre}/mahakarya">${lukisan(s, (kat?.mahakarya ?? [])[0] ?? nomorMahakarya(1), kat, lang)}<div><h3>${t.mahakarya}</h3><p>100 ${t.karya} · ${formatUsd(hargaUsdc(nomorMahakarya(1)))}</p></div></a></section>
 <section class="catatan"><p>${t.semuaHarga}</p>${alamat ? '' : `<p class="kecil">${t.belumBuka}</p>`}</section>`);
 }
 
-export function halamanGaleri(s, lang, g) {
+export function halamanGaleri(s, lang, g, kat) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
   const gal = s.galeri[g - 1];
   const aula = Array.from({ length: 10 }, (_, a) => {
     const indeks = (g - 1) * 10 + a;
     const nama = namaTempat(s, letak(nomorAula(indeks, 0))).aula;
-    return `<a class="kartu" href="${pre}/aula/${indeks}">${lukisan(s, nomorAula(indeks, 1))}<h3>${esc(nama)}</h3><p class="kecil">10.000.000 ${t.karya}</p></a>`;
+    return `<a class="kartu" href="${pre}/aula/${indeks}">${lukisan(s, diAula(kat, indeks)[0] ?? nomorAula(indeks, 0), kat, lang)}<h3>${esc(nama)}</h3><p class="kecil">${diAula(kat, indeks).length.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID')} ${t.tampil}</p></a>`;
   }).join('');
   return kerangka(s, lang, `/galeri/${g}`, gal.nama, `<p><a href="${pre}/">← ${t.kembali}</a></p><h1>${esc(gal.nama)}</h1><p class="tagline">${esc(gal.tema)}</p><p class="kecil">${t.semuaHarga}</p><div class="kisi">${aula}</div>`);
 }
 
-/** a hall: its ten price classes and a daily selection of works per class; status comes from the chain in the browser */
-export function halamanAula(s, lang, indeks, hari) {
+/** a hall: its ten price classes with the works already painted in each (newest first, at most 24 per class) */
+export function halamanAula(s, lang, indeks, kat) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
   const nama = namaTempat(s, letak(nomorAula(indeks, 0)));
+  const semua = diAula(kat, indeks);
   const nomor = [];
   const kelas = KELAS.map((_, i) => {
-    // the same twelve numbers for everyone on a given day, different every day and every hall
-    const awal = ((hari * 7919 + indeks * 104729 + i * 1299709) % (PER_KELAS - 12)) >>> 0;
-    const daftar = Array.from({ length: 12 }, (_, j) => nomorAula(indeks, i * PER_KELAS + awal + j * 37));
+    const daftar = semua.filter((n) => letak(n).kelas === i).reverse().slice(0, 24);
     nomor.push(...daftar);
-    const kartu = daftar.map((n) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}">${lukisan(s, n)}<span>${t.nomor} ${String(letak(n).urut + 1).padStart(7, '0')}</span><span class="status"></span></a>`).join('');
-    return `<section class="kelas"><h2>${t.kelas} ${romawi(i)} · ${formatUsd(hargaUsdc(daftar[0]))}</h2><p class="kecil">1.000.000 ${t.kelasKarya}</p><div class="kisi kecil-kisi">${kartu}</div></section>`;
+    const kartu = daftar.map((n) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}">${lukisan(s, n, kat, lang)}<span>${t.nomor} ${String(letak(n).urut + 1).padStart(7, '0')}</span><span class="status"></span></a>`).join('');
+    return `<section class="kelas"><h2>${t.kelas} ${romawi(i)} · ${formatUsd(hargaUsdc(nomorAula(indeks, i * 1_000_000)))}</h2><p class="kecil">1.000.000 ${t.kelasKarya}</p>${daftar.length ? `<div class="kisi kecil-kisi">${kartu}</div>` : `<p class="kecil">${t.dilukis}</p>`}</section>`;
   }).join('');
-  return kerangka(s, lang, `/aula/${indeks}`, nama.aula, `<p><a href="${pre}/galeri/${Math.floor(indeks / 10) + 1}">← ${esc(nama.galeri)}</a></p><h1>${esc(nama.aula)}</h1><p class="tagline">${esc(nama.tema)}</p><p>${t.semuaKelas}</p><h2>${t.pilihan}</h2>${kelas}`, { nomor });
+  return kerangka(s, lang, `/aula/${indeks}`, nama.aula, `<p><a href="${pre}/galeri/${Math.floor(indeks / 10) + 1}">← ${esc(nama.galeri)}</a></p><h1>${esc(nama.aula)}</h1><p class="tagline">${esc(nama.tema)}</p><p>${t.semuaKelas}</p>${semua.length ? '' : `<p>${t.aulaKosong}</p>`}<h2>${t.pilihan}</h2>${kelas}`, { nomor });
 }
 
-export function halamanMahakarya(s, lang) {
+export function halamanMahakarya(s, lang, kat) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
-  const nomor = Array.from({ length: 100 }, (_, i) => nomorMahakarya(i + 1));
-  const kartu = nomor.map((n, i) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}">${lukisan(s, n)}<span>No. ${String(i + 1).padStart(3, '0')} · ${formatUsd(hargaUsdc(n))}</span><span class="status"></span></a>`).join('');
-  return kerangka(s, lang, '/mahakarya', s.mahakarya, `<p><a href="${pre}/">← ${t.kembali}</a></p><h1>${esc(s.mahakarya)}</h1><p class="tagline">${t.mahakarya} · 100 ${t.karya}</p><div class="kisi kecil-kisi">${kartu}</div>`, { nomor });
+  const nomor = (kat?.mahakarya ?? []).slice().sort((a, b) => a - b);
+  const kartu = nomor.map((n) => `<a class="karya" href="${pre}/nft/${n}/lihat" data-nomor="${n}">${lukisan(s, n, kat, lang)}<span>No. ${String(letak(n).ke).padStart(3, '0')} · ${formatUsd(hargaUsdc(n))}</span><span class="status"></span></a>`).join('');
+  return kerangka(s, lang, '/mahakarya', s.mahakarya, `<p><a href="${pre}/">← ${t.kembali}</a></p><h1>${esc(s.mahakarya)}</h1><p class="tagline">${t.mahakarya} · ${nomor.length} / 100 ${t.tampil}</p><p class="kecil">${t.semuaHarga}</p>${nomor.length ? `<div class="kisi kecil-kisi">${kartu}</div>` : `<p>${t.aulaKosong}</p>`}`, { nomor });
 }
 
-export function halamanNft(s, lang, n, alamat) {
+export function halamanNft(s, lang, n, alamat, cerita = null) {
   const t = TEKS[lang];
   const pre = lang === 'en' ? '/en' : '';
   const l = letak(n);
@@ -106,8 +109,10 @@ export function halamanNft(s, lang, n, alamat) {
   const tombol = alamat
     ? `<div class="beli" data-nomor="${n}"><button class="tombol" data-mata="usdc">${t.bayarUsdc}</button><button class="tombol kedua" data-mata="eth">${t.bayarEth}</button><p class="kecil">${t.harap}</p><p class="pesan" role="status"></p></div>`
     : `<p class="kecil">${t.belumBuka}</p>`;
-  return kerangka(s, lang, `/nft/${n}/lihat`, judul(s, n), `<p><a href="${kembali}">← ${t.kembali}</a></p><div class="rinci"><img src="/gambar/${n}.svg" alt="${esc(judul(s, n))}" width="600" height="600" loading="eager">
-<div><h1>${esc(judul(s, n))}</h1><dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
+  const jdl = cerita?.[`judul_${lang}`] ?? cerita?.judul_en ?? null;
+  const narasi = cerita?.[`narasi_${lang}`] ?? null;
+  return kerangka(s, lang, `/nft/${n}/lihat`, jdl ? `${jdl} · ${judul(s, n)}` : judul(s, n), `<p><a href="${kembali}">← ${t.kembali}</a></p><div class="rinci"><img src="/gambar/${n}.svg" alt="${esc(jdl ?? judul(s, n))}" width="600" height="600" loading="eager">
+<div><h1>${esc(jdl ?? judul(s, n))}</h1>${jdl ? `<p class="tagline">${esc(judul(s, n))}</p>` : ''}${narasi ? `<h2>${t.ceritaJudul}</h2><p class="narasi">${esc(narasi)}</p>` : ''}<dl>${rincian}<dt>${t.nomor}</dt><dd>${n}</dd><dt>${t.harga}</dt><dd class="harga">${formatUsd(hargaUsdc(n))}</dd><dt>${t.pemilik}</dt><dd class="pemilik" data-nomor="${n}">—</dd></dl>${tombol}</div></div>
 <section class="catatan"><p>${t.semuaHarga}</p></section>`, { nomor: [n], kontrak: alamat });
 }
 
