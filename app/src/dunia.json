@@ -1,0 +1,524 @@
+[
+ {
+  "domain": "1th.my.id",
+  "brand": "AURELITH",
+  "tagline": "The Eternal Museum of Digital Art",
+  "identitas": "Museum seni digital eksklusif yang menampilkan karya seni visual, mahakarya ilustrasi, lukisan digital, seni abstrak, dan karya artistik bernilai estetika tinggi.",
+  "warna": "Gold, Obsidian Black, Royal Purple",
+  "galeri": [
+   {
+    "nama": "Orlunea Gallery",
+    "tema": "Classical Digital Masterworks"
+   },
+   {
+    "nama": "Veylora Gallery",
+    "tema": "Abstract Art Collection"
+   },
+   {
+    "nama": "Miravelle Gallery",
+    "tema": "Portrait & Human Expression"
+   },
+   {
+    "nama": "Solmira Gallery",
+    "tema": "Golden Renaissance"
+   },
+   {
+    "nama": "Elarion Gallery",
+    "tema": "Fantasy & Mythical Art"
+   },
+   {
+    "nama": "Caelune Gallery",
+    "tema": "Celestial Visual Art"
+   },
+   {
+    "nama": "Virelia Gallery",
+    "tema": "Contemporary Digital Art"
+   },
+   {
+    "nama": "Noctyra Gallery",
+    "tema": "Dark & Mysterious Art"
+   },
+   {
+    "nama": "Aurivane Gallery",
+    "tema": "Luxury Artistic Collection"
+   },
+   {
+    "nama": "Celestique Gallery",
+    "tema": "Eternal Masterpieces"
+   }
+  ],
+  "mahakarya": "AURELITH IMPERIAL COLLECTION",
+  "konsep": "Lukisan digital premium, karya seni eksklusif, portrait artistik, karya surealis, dan mahakarya visual yang dikurasi.",
+  "palet": {
+   "utama": "#c9a24a",
+   "gelap": "#0e0c12",
+   "aksen": "#5b2a86",
+   "terang": "#f6efe0",
+   "huruf": "\"Cormorant Garamond\", Georgia, serif"
+  }
+ },
+ {
+  "domain": "2th.my.id",
+  "brand": "VERDANTIA",
+  "tagline": "The Living Wonders of Nature",
+  "identitas": "Museum digital alam semesta yang menampilkan keindahan bumi, flora, fauna, lautan, pegunungan, dan ekosistem alam.",
+  "warna": "Emerald Green, Champagne Gold, Deep Forest",
+  "galeri": [
+   {
+    "nama": "Sylvara Gallery",
+    "tema": "Botanical Wonders"
+   },
+   {
+    "nama": "Floravelle Gallery",
+    "tema": "Rare Flowers"
+   },
+   {
+    "nama": "Terravion Gallery",
+    "tema": "Earth's Landscapes"
+   },
+   {
+    "nama": "Aquessia Gallery",
+    "tema": "Oceanic Wonders"
+   },
+   {
+    "nama": "Faunoria Gallery",
+    "tema": "Wildlife Kingdom"
+   },
+   {
+    "nama": "Montelune Gallery",
+    "tema": "Mountains & Valleys"
+   },
+   {
+    "nama": "Glaciera Gallery",
+    "tema": "Ice & Polar Worlds"
+   },
+   {
+    "nama": "Verdalis Gallery",
+    "tema": "Forest Heritage"
+   },
+   {
+    "nama": "Solverde Gallery",
+    "tema": "Sunlight & Natural Phenomena"
+   },
+   {
+    "nama": "Edenora Gallery",
+    "tema": "Paradise on Earth"
+   }
+  ],
+  "mahakarya": "VERDANTIA EARTH LEGACY",
+  "konsep": "Fotografi alam eksklusif, ilustrasi flora dan fauna, panorama alam, keajaiban laut, dan visual ekosistem yang dikurasi.",
+  "palet": {
+   "utama": "#1f7a4d",
+   "gelap": "#0b2018",
+   "aksen": "#d8c38a",
+   "terang": "#eef5ee",
+   "huruf": "\"Lora\", Georgia, serif"
+  }
+ },
+ {
+  "domain": "3th.my.id",
+  "brand": "TEMPORAYA",
+  "tagline": "Timeless Civilizations & Human Heritage",
+  "identitas": "Museum sejarah dan peradaban manusia yang mengabadikan warisan budaya, kerajaan, arkeologi, artefak, dan perjalanan sejarah dunia.",
+  "warna": "Antique Gold, Bronze, Burgundy",
+  "galeri": [
+   {
+    "nama": "Imperion Gallery",
+    "tema": "Ancient Empires"
+   },
+   {
+    "nama": "Chronessa Gallery",
+    "tema": "Historical Eras"
+   },
+   {
+    "nama": "Archevia Gallery",
+    "tema": "Archaeological Heritage"
+   },
+   {
+    "nama": "Regnoria Gallery",
+    "tema": "Royal Dynasties"
+   },
+   {
+    "nama": "Mythoria Gallery",
+    "tema": "Ancient Mythology"
+   },
+   {
+    "nama": "Monumenta Gallery",
+    "tema": "Historic Monuments"
+   },
+   {
+    "nama": "Scriptoria Gallery",
+    "tema": "Ancient Manuscripts"
+   },
+   {
+    "nama": "Bellavora Gallery",
+    "tema": "Historical Arts"
+   },
+   {
+    "nama": "Civitaria Gallery",
+    "tema": "Human Civilizations"
+   },
+   {
+    "nama": "Legacium Gallery",
+    "tema": "Timeless Heritage"
+   }
+  ],
+  "mahakarya": "TEMPORAYA IMPERIAL HERITAGE",
+  "konsep": "Rekonstruksi digital peradaban kuno, ilustrasi sejarah, artefak digital, kerajaan, dan warisan budaya.",
+  "palet": {
+   "utama": "#b08d57",
+   "gelap": "#2a1714",
+   "aksen": "#7a1f2b",
+   "terang": "#f3ebe0",
+   "huruf": "\"Cinzel\", \"Times New Roman\", serif"
+  }
+ },
+ {
+  "domain": "4th.my.id",
+  "brand": "ARKAVIA",
+  "tagline": "Architecture Beyond Time",
+  "identitas": "Museum arsitektur dan desain ruang yang menghadirkan bangunan ikonik, istana, interior mewah, struktur futuristik, dan mahakarya konstruksi.",
+  "warna": "Platinum Silver, Gold, Midnight Blue",
+  "galeri": [
+   {
+    "nama": "Archion Gallery",
+    "tema": "Classical Architecture"
+   },
+   {
+    "nama": "Palazzia Gallery",
+    "tema": "Royal Palaces"
+   },
+   {
+    "nama": "Domivelle Gallery",
+    "tema": "Luxury Residences"
+   },
+   {
+    "nama": "Urbanova Gallery",
+    "tema": "Modern Cities"
+   },
+   {
+    "nama": "Futuraxis Gallery",
+    "tema": "Future Architecture"
+   },
+   {
+    "nama": "Sanctoria Gallery",
+    "tema": "Sacred Structures"
+   },
+   {
+    "nama": "Intervion Gallery",
+    "tema": "Interior Masterworks"
+   },
+   {
+    "nama": "Structura Gallery",
+    "tema": "Engineering Wonders"
+   },
+   {
+    "nama": "Monumentis Gallery",
+    "tema": "Iconic Buildings"
+   },
+   {
+    "nama": "Skyloria Gallery",
+    "tema": "Skyline Collection"
+   }
+  ],
+  "mahakarya": "ARKAVIA GRAND ARCHITECTURE",
+  "konsep": "Visual arsitektur, desain interior, istana digital, bangunan futuristik, dan karya konstruksi artistik.",
+  "palet": {
+   "utama": "#c7ccd4",
+   "gelap": "#0d1630",
+   "aksen": "#c9a24a",
+   "terang": "#eef1f6",
+   "huruf": "\"Montserrat\", \"Helvetica Neue\", sans-serif"
+  }
+ },
+ {
+  "domain": "5th.my.id",
+  "brand": "SONORIA",
+  "tagline": "The Eternal Universe of Sound",
+  "identitas": "Museum audio dan seni suara yang menampilkan komposisi orisinal, instrumen, lanskap suara, musik instrumental, dan karya audio eksklusif.",
+  "warna": "Violet, Rose Gold, Black",
+  "galeri": [
+   {
+    "nama": "Melodria Gallery",
+    "tema": "Instrumental Masterpieces"
+   },
+   {
+    "nama": "Harmonia Gallery",
+    "tema": "Classical Compositions"
+   },
+   {
+    "nama": "Sonovelle Gallery",
+    "tema": "Ambient Soundscapes"
+   },
+   {
+    "nama": "Orchestris Gallery",
+    "tema": "Orchestral Art"
+   },
+   {
+    "nama": "Vocalyra Gallery",
+    "tema": "Vocal Performances"
+   },
+   {
+    "nama": "Resonara Gallery",
+    "tema": "Acoustic Wonders"
+   },
+   {
+    "nama": "Nocturne Gallery",
+    "tema": "Nighttime Compositions"
+   },
+   {
+    "nama": "Aetheria Gallery",
+    "tema": "Atmospheric Sound"
+   },
+   {
+    "nama": "Rhythmon Gallery",
+    "tema": "Rhythmic Creations"
+   },
+   {
+    "nama": "Euphonia Gallery",
+    "tema": "Timeless Harmonies"
+   }
+  ],
+  "mahakarya": "SONORIA GRAND SYMPHONY",
+  "konsep": "Komposisi musik orisinal, instrumental, ambient audio, sound design, dan pengalaman audiovisual eksklusif.",
+  "palet": {
+   "utama": "#8e5bd1",
+   "gelap": "#0c0a10",
+   "aksen": "#d9a07f",
+   "terang": "#f4eef9",
+   "huruf": "\"Poppins\", \"Segoe UI\", sans-serif"
+  }
+ },
+ {
+  "domain": "6th.my.id",
+  "brand": "LUMENARA",
+  "tagline": "Knowledge That Lives Forever",
+  "identitas": "Perpustakaan digital pengetahuan, literasi, pendidikan, sains, filosofi, penelitian, dan karya intelektual.",
+  "warna": "Royal Blue, Ivory, Gold",
+  "galeri": [
+   {
+    "nama": "Scientara Gallery",
+    "tema": "Scientific Discoveries"
+   },
+   {
+    "nama": "Philosophia Gallery",
+    "tema": "Great Philosophical Ideas"
+   },
+   {
+    "nama": "Literanova Gallery",
+    "tema": "Literary Heritage"
+   },
+   {
+    "nama": "Mathemora Gallery",
+    "tema": "Mathematical Wonders"
+   },
+   {
+    "nama": "Astronomia Gallery",
+    "tema": "Astronomy & Space Science"
+   },
+   {
+    "nama": "Biovelle Gallery",
+    "tema": "Life Sciences"
+   },
+   {
+    "nama": "Technoria Gallery",
+    "tema": "Technology & Innovation"
+   },
+   {
+    "nama": "Linguessa Gallery",
+    "tema": "Languages & Literature"
+   },
+   {
+    "nama": "Sapientra Gallery",
+    "tema": "Wisdom & Knowledge"
+   },
+   {
+    "nama": "Academia Gallery",
+    "tema": "Educational Masterworks"
+   }
+  ],
+  "mahakarya": "LUMENARA INFINITE LIBRARY",
+  "konsep": "Buku digital eksklusif, ensiklopedia, ilustrasi ilmiah, materi pendidikan, infografis, dan karya literasi.",
+  "palet": {
+   "utama": "#2747a8",
+   "gelap": "#0f1a3a",
+   "aksen": "#c9a24a",
+   "terang": "#fbf8f0",
+   "huruf": "\"Merriweather\", Georgia, serif"
+  }
+ },
+ {
+  "domain": "7th.my.id",
+  "brand": "KULTURAVA",
+  "tagline": "The Heritage of Human Creativity",
+  "identitas": "Museum seni dan budaya dunia yang mengabadikan kerajinan, tradisi, tekstil, seni dekoratif, budaya masyarakat, dan kreativitas manusia.",
+  "warna": "Terracotta, Copper Gold, Dark Maroon",
+  "galeri": [
+   {
+    "nama": "Artessia Gallery",
+    "tema": "Traditional Fine Arts"
+   },
+   {
+    "nama": "Textilora Gallery",
+    "tema": "Textile Heritage"
+   },
+   {
+    "nama": "Craftoria Gallery",
+    "tema": "Master Craftsmen"
+   },
+   {
+    "nama": "Festivara Gallery",
+    "tema": "Cultural Celebrations"
+   },
+   {
+    "nama": "Ornamira Gallery",
+    "tema": "Decorative Arts"
+   },
+   {
+    "nama": "Ethnovia Gallery",
+    "tema": "Cultural Diversity"
+   },
+   {
+    "nama": "Ceramora Gallery",
+    "tema": "Ceramic Heritage"
+   },
+   {
+    "nama": "Sculptara Gallery",
+    "tema": "Traditional Sculpture"
+   },
+   {
+    "nama": "Patrimonia Gallery",
+    "tema": "World Heritage"
+   },
+   {
+    "nama": "Folkloria Gallery",
+    "tema": "Folk Traditions"
+   }
+  ],
+  "mahakarya": "KULTURAVA WORLD LEGACY",
+  "konsep": "Karya budaya, seni kriya, tekstil, ukiran, keramik, dan dokumentasi warisan budaya.",
+  "palet": {
+   "utama": "#c0623f",
+   "gelap": "#3a1218",
+   "aksen": "#c58a4a",
+   "terang": "#f7ede6",
+   "huruf": "\"Playfair Display\", Georgia, serif"
+  }
+ },
+ {
+  "domain": "8th.my.id",
+  "brand": "ASTRAVERA",
+  "tagline": "Beyond the Boundaries of the Universe",
+  "identitas": "Museum kosmos, astronomi, eksplorasi antariksa, planet, galaksi, fenomena kosmik, dan visualisasi masa depan.",
+  "warna": "Cosmic Purple, Electric Blue, Gold",
+  "galeri": [
+   {
+    "nama": "Galaxion Gallery",
+    "tema": "Galaxy Wonders"
+   },
+   {
+    "nama": "Nebulora Gallery",
+    "tema": "Nebula Art"
+   },
+   {
+    "nama": "Planetaris Gallery",
+    "tema": "Planetary Worlds"
+   },
+   {
+    "nama": "Stellavion Gallery",
+    "tema": "Stellar Collections"
+   },
+   {
+    "nama": "Lunessia Gallery",
+    "tema": "Lunar Landscapes"
+   },
+   {
+    "nama": "Cosmoria Gallery",
+    "tema": "Cosmic Phenomena"
+   },
+   {
+    "nama": "Orbitara Gallery",
+    "tema": "Orbital Worlds"
+   },
+   {
+    "nama": "Exoplania Gallery",
+    "tema": "Distant Worlds"
+   },
+   {
+    "nama": "Celestara Gallery",
+    "tema": "Celestial Wonders"
+   },
+   {
+    "nama": "Universalis Gallery",
+    "tema": "Infinite Universe"
+   }
+  ],
+  "mahakarya": "ASTRAVERA COSMIC INFINITY",
+  "konsep": "Seni galaksi, planet, nebula, eksplorasi kosmos, dan karya visual futuristik.",
+  "palet": {
+   "utama": "#6a3fd0",
+   "gelap": "#07061a",
+   "aksen": "#2f8cff",
+   "terang": "#ecebfb",
+   "huruf": "\"Orbitron\", \"Arial Narrow\", sans-serif"
+  }
+ },
+ {
+  "domain": "9th.my.id",
+  "brand": "ETHEREON",
+  "tagline": "The Art of Imagination & Beyond",
+  "identitas": "Museum seni konseptual, imajinasi, dunia fantasi, dimensi abstrak, karya surealis, dan ekspresi kreatif yang tidak dibatasi oleh bentuk konvensional.",
+  "warna": "Amethyst, Black Pearl, Champagne Gold",
+  "galeri": [
+   {
+    "nama": "Dreamoria Gallery",
+    "tema": "Dream Worlds"
+   },
+   {
+    "nama": "Surrealia Gallery",
+    "tema": "Surreal Masterworks"
+   },
+   {
+    "nama": "Fantasium Gallery",
+    "tema": "Fantasy Realms"
+   },
+   {
+    "nama": "Illusara Gallery",
+    "tema": "Optical Illusions"
+   },
+   {
+    "nama": "Dimensia Gallery",
+    "tema": "Alternate Dimensions"
+   },
+   {
+    "nama": "Imagiora Gallery",
+    "tema": "Imagination Art"
+   },
+   {
+    "nama": "Abstravia Gallery",
+    "tema": "Abstract Expressions"
+   },
+   {
+    "nama": "Mythessia Gallery",
+    "tema": "Mythical Realms"
+   },
+   {
+    "nama": "Enigmora Gallery",
+    "tema": "Mysterious Creations"
+   },
+   {
+    "nama": "Infinitya Gallery",
+    "tema": "Infinite Concepts"
+   }
+  ],
+  "mahakarya": "ETHEREON INFINITE MASTERWORKS",
+  "konsep": "Seni imajinatif, dunia fantasi, karya abstrak, seni surealis, dan pengalaman visual eksperimental.",
+  "palet": {
+   "utama": "#9b6bd6",
+   "gelap": "#141218",
+   "aksen": "#e5cf9b",
+   "terang": "#f5f0fa",
+   "huruf": "\"Raleway\", \"Gill Sans\", sans-serif"
+  }
+ }
+]

@@ -1,0 +1,17 @@
+{
+  "name": "th-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "@noble/curves": "1.9.1",
+    "@noble/hashes": "1.8.0"
+  },
+  "devDependencies": {
+    "ethers": "6.13.4",
+    "wrangler": "4.54.0"
+  }
+}
