@@ -70,10 +70,12 @@ test('pages render for every world, Indonesian and English', async () => {
   assert.equal((await worker.fetch(new Request('https://example.com/'), {})).status, 404);
 });
 
-test('before the deploy run: no buy buttons, the API reports no contract yet', async () => {
+test('contracts live: buy buttons for USDC and ETH, the API names the website contract', async () => {
   const h = await (await worker.fetch(new Request(`https://1th.my.id/nft/${nomorAula(1, 1)}/lihat`), {})).text();
-  assert.ok(!h.includes('data-mata="usdc"'));
-  assert.equal((await (await worker.fetch(new Request('https://1th.my.id/api/situs'), {})).json()).kontrak, null);
+  assert.ok(h.includes('data-mata="usdc"') && h.includes('data-mata="eth"'));
+  const r = await (await worker.fetch(new Request('https://4th.my.id/api/situs'), {})).json();
+  assert.equal(r.kontrak, '0xEa5719B4842786f8B83886133459b9bdAACFA5bc');
+  assert.equal(r.hargaUsdc, '10000000');
 });
 
 test('deploy plan: two deployers through the CREATE2 proxy, nine website addresses, read-only status page', async () => {
