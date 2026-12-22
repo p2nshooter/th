@@ -1,6 +1,6 @@
 {
- "aktif": false,
- "catatan": "aktif becomes true once the nine contracts exist on Base (set by a PR after the deploy run).",
+ "aktif": true,
+ "catatan": "The nine contracts are live on Base since block 73737884 (22 Dec 2026).",
  "situs": {
   "1th.my.id": "0xd43CEa9A11003C35c1231658dC076395fC781991",
   "2th.my.id": "0x5e9D77a93E7980805C8395231256e67e7579cdbd",
