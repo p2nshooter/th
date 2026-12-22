@@ -130,6 +130,7 @@ body[data-kartu="kaca"] .kartu,body[data-kartu="kaca"] .karya{background:color-m
 .portal-alamat label{display:flex;flex-direction:column;gap:.3rem;font-size:.9rem;opacity:.9}
 .portal-alamat input{font:inherit;min-width:min(26rem,80vw);padding:.6rem .8rem;border-radius:10px;border:1px solid color-mix(in srgb,var(--utama) 40%,transparent);background:color-mix(in srgb,var(--terang) 6%,var(--gelap));color:var(--terang)}
 .portal-akun{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;padding:.9rem 1rem;border-radius:14px;border:1px solid color-mix(in srgb,var(--utama) 35%,transparent);background:color-mix(in srgb,var(--utama) 8%,var(--gelap));margin:1rem 0}
+.portal-akun[hidden]{display:none}
 .portal-akun strong{font-family:ui-monospace,monospace;letter-spacing:.02em}
 /* cards catch the light under the pointer */
 .karya.condong,.kartu.condong{transition:transform .08s ease-out,border-color .15s;background-image:radial-gradient(circle at var(--cahaya-x,50%) var(--cahaya-y,50%),color-mix(in srgb,var(--terang) 10%,transparent),transparent 60%)}

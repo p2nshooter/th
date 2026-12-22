@@ -96,7 +96,7 @@ export default {
     if ((m = jalur.match(/^\/aula\/(\d{1,2})$/))) return html(halamanAula(s, lang, Number(m[1]), await katalog(env, s)));
     if (jalur === '/member') return html(halamanMember(s, lang, kontrak));
     if ((m = jalur.match(/^\/api\/koleksi\/(0x[0-9a-fA-F]{40})$/))) {
-      try { return json(await koleksi(env, s, kontrak, m[1].toLowerCase()), 200, 'public, max-age=30'); } catch { return json({ error: 'rantai' }, 503, 'no-store'); }
+      try { return json(await koleksi(env, s, kontrak, m[1].toLowerCase()), 200, 'public, max-age=30'); } catch (e) { return json({ error: 'rantai', rincian: String(e?.message || e).slice(0, 200) }, 503, 'no-store'); }
     }
     if (jalur === '/mahakarya') return html(halamanMahakarya(s, lang, await katalog(env, s)));
     if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/)) && sah(Number(m[1]))) return html(halamanNft(s, lang, Number(m[1]), kontrak, await cerita(env, s, Number(m[1]))));
