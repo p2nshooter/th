@@ -1,4 +1,5 @@
-node_modules/
+.DS_Store
+contracts/out/
 dist-cabang/
 log-domain/
-.DS_Store
+node_modules/
