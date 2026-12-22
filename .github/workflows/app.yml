@@ -34,6 +34,19 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
+      - name: R2 bucket for the paintings (created once, free tier)
+        if: github.event_name != 'pull_request'
+        env:
+          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          CF="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
+          H=(-H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY")
+          if curl -sf "${H[@]}" "$CF/r2/buckets/th-karya" > /dev/null; then echo "th-karya: ada"; else
+            r=$(curl -s "${H[@]}" -H 'content-type: application/json' -X POST "$CF/r2/buckets" --data '{"name":"th-karya"}')
+            echo "$r" | jq -e .success > /dev/null && echo "th-karya: dibuat" || { echo "::error::R2 bucket th-karya tidak bisa dibuat: $(echo "$r" | jq -c .errors)"; exit 1; }
+          fi
       - name: Publish to workers.dev
         if: github.event_name != 'pull_request'
         env:

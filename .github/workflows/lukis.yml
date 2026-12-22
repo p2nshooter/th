@@ -1,0 +1,42 @@
+name: th paintings (free daily allocation)
+
+# One museum painting per hall and per Masterpiece of 1th–9th.my.id, painted in this repository's own Cloudflare account
+# inside the free Workers AI allocation (10,000 neurons a day; this run stops at 9,000) and kept in its R2 bucket th-karya.
+# Each run continues where the last one stopped (ops/lukis/lukis.mjs). No paid service is used.
+
+on:
+  schedule:
+    - cron: '20 0 * * *'
+  workflow_dispatch:
+    inputs:
+      maks:
+        description: "Most paintings this run"
+        required: false
+        default: '80'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: th-lukis
+  cancel-in-progress: false
+
+jobs:
+  lukis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      MAKS: ${{ inputs.maks || '80' }}
+      SHARP_DIR: /tmp/sharp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Image tools
+        run: mkdir -p /tmp/sharp && cd /tmp/sharp && npm init -y > /dev/null && npm install --no-audit --no-fund sharp@0.34 > /dev/null
+      - name: Paint
+        run: node ops/lukis/lukis.mjs

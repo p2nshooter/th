@@ -4,14 +4,26 @@
  * cached by the CDN. No database, no secrets: buying happens in the visitor's wallet against the website contract.
  */
 import ALAMAT from './alamat.json' with { type: 'json' };
-import { HARGA_USDC, gambar, hargaUsdc, letak, metadata, metadataKontrak, sah, situsDari } from './inti.mjs';
+import { HARGA_USDC, gambar, gambarLukisan, hargaUsdc, kunciLukisan, letak, metadata, metadataKontrak, nomorAula, nomorMahakarya, sah, situsDari } from './inti.mjs';
 import { beranda, halamanAula, halamanGaleri, halamanMahakarya, halamanNft, lambang } from './halaman.mjs';
 
 const RPC = 'https://mainnet.base.org';
 const USDC = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913';
 const json = (o, status = 200, cache = 'no-store') => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache, 'access-control-allow-origin': '*' } });
 const html = (h, cache = 'public, max-age=300') => new Response(h, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': cache, 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin' } });
-const svg = (s) => new Response(s, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'" } });
+const svg = (s, cache = 'public, max-age=31536000, immutable') => new Response(s, { headers: { 'content-type': 'image/svg+xml', 'cache-control': cache, 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src data:" } });
+/** base64 of bytes, in chunks (Workers have btoa, not Buffer) */
+function b64(bytes) {
+  let t = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) t += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(t);
+}
+/** the artwork of a number: its painting with its own framing once painted, the old drawing until then */
+async function karya(env, s, n) {
+  const o = env.KARYA ? await env.KARYA.get(`${kunciLukisan(s, n)}.webp`) : null;
+  if (!o) return svg(gambar(s, n), 'public, max-age=3600');
+  return svg(gambarLukisan(s, n, b64(new Uint8Array(await o.arrayBuffer()))), 'public, max-age=604800');
+}
 const tidakAda = () => new Response('Not found', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
 export const kontrakSitus = (s) => (ALAMAT.aktif ? ALAMAT.situs?.[s.domain] ?? null : null);
@@ -33,7 +45,13 @@ export default {
     if (jalur === '/mahakarya') return html(halamanMahakarya(s, lang));
     if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/)) && sah(Number(m[1]))) return html(halamanNft(s, lang, Number(m[1]), kontrak));
     if ((m = jalur.match(/^\/nft\/(\d{1,10})$/)) && sah(Number(m[1]))) return json(metadata(s, Number(m[1]), { kontrak }), 200, 'public, max-age=86400');
-    if ((m = jalur.match(/^\/gambar\/(\d{1,10})\.svg$/)) && sah(Number(m[1]))) return svg(gambar(s, Number(m[1])));
+    if ((m = jalur.match(/^\/gambar\/(\d{1,10})\.svg$/)) && sah(Number(m[1]))) return karya(env, s, Number(m[1]));
+    if ((m = jalur.match(/^\/karya\/(aula|mahakarya)\/([a-z0-9.]+)\/(\d{2,3})(-k)?\.webp$/)) && m[2] === s.domain) {
+      const o = env.KARYA ? await env.KARYA.get(jalur.slice(7)) : null;
+      if (o) return new Response(o.body, { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=604800', 'x-content-type-options': 'nosniff' } });
+      const n = m[1] === 'aula' ? nomorAula(Number(m[3]), 0) : nomorMahakarya(Number(m[3]));
+      return sah(n) ? Response.redirect(`${url.origin}/gambar/${n}.svg${url.search}`, 302) : tidakAda();
+    }
     if (jalur === '/kontrak.json') return json(metadataKontrak(s), 200, 'public, max-age=86400');
     if (jalur === '/lambang.svg') return svg(lambang(s));
     if (jalur === '/api/situs') return json({ domain: s.domain, brand: s.brand, kontrak, usdc: USDC, hargaUsdc: HARGA_USDC.toString(), rpc: RPC }, 200, 'public, max-age=300');
