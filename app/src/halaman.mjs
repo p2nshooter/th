@@ -39,7 +39,7 @@ function kerangka(s, lang, jalur, judulHalaman, isi, data = {}) {
 <nav><a href="${pre}/#galeri">${t.galeri}</a><a href="${pre}/mahakarya">${t.mahakarya}</a><a href="${esc(ganti)}" hreflang="${lang === 'en' ? 'id' : 'en'}">${t.bahasa}</a></nav></header>
 <main>${isi}</main>
 <footer class="kaki"><p>${esc(s.brand)} · ${esc(s.tagline)} · ${t.jaringan}</p></footer>
-<script id="th-data" type="application/json">${JSON.stringify({ lang, ...data }).replace(/</g, '\\u003c')}</script><script src="/th.js" defer></script></body></html>`;
+<script id="th-data" type="application/json">${JSON.stringify({ lang, ...data }).replace(/</g, '\\u003c')}</script><script src="/dompet.js" defer></script><script src="/th.js" defer></script></body></html>`;
 }
 
 export function beranda(s, lang, alamat) {

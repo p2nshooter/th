@@ -73,6 +73,7 @@ test('pages render for every world, Indonesian and English', async () => {
 test('contracts live: buy buttons for USDC and ETH, the API names the website contract', async () => {
   const h = await (await worker.fetch(new Request(`https://1th.my.id/nft/${nomorAula(1, 1)}/lihat`), {})).text();
   assert.ok(h.includes('data-mata="usdc"') && h.includes('data-mata="eth"'));
+  assert.ok(h.indexOf('/dompet.js') > 0 && h.indexOf('/dompet.js') < h.indexOf('/th.js'), 'wallet chooser loads before th.js');
   const r = await (await worker.fetch(new Request('https://4th.my.id/api/situs'), {})).json();
   assert.equal(r.kontrak, '0xEa5719B4842786f8B83886133459b9bdAACFA5bc');
   assert.equal(r.hargaUsdc, '10000000');

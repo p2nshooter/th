@@ -45,9 +45,9 @@
     }
   }
 
+  let terpilih = null; // the wallet the visitor picked on this page
   async function dompet() {
-    const eth = window.ethereum;
-    if (!eth) throw new Error(T('Dompet tidak ditemukan. Buka halaman ini di aplikasi dompet atau pasang ekstensi dompet.', 'No wallet found. Open this page in a wallet app or install a wallet extension.'));
+    const eth = terpilih || (terpilih = await window.thDompet.pilih(data.lang));
     const [akun] = await eth.request({ method: 'eth_requestAccounts' });
     const chain = await eth.request({ method: 'eth_chainId' });
     if (chain !== BASE) {
@@ -107,7 +107,7 @@
       tulis(T('Berhasil. NFT ini sekarang milik Anda.', 'Done. This NFT is now yours.'));
       setTimeout(status, 3000);
     } catch (e) {
-      tulis(e?.message || String(e));
+      tulis(e?.code === 4001 ? T('Dibatalkan.', 'Cancelled.') : e?.message || String(e));
       kotak.querySelectorAll('button').forEach((b) => { b.disabled = false; });
     }
   }
