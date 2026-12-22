@@ -1,0 +1,27 @@
+name: th → axto.my.id (inventaris dan salinan)
+
+# The th collection moves to axto.my.id (owner, 22 Dec 2026). This workflow only reads: it counts the works in the
+# R2 bucket th-karya and the NFTs bought on Base (ops/pindah/inventaris.mjs). Nothing is deleted here.
+on:
+  push:
+    branches: [claude/pindah-axto]
+    paths: [ops/pindah/**, .github/workflows/pindah-axto.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventaris:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/pindah/inventaris.mjs
