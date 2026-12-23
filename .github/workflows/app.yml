@@ -34,19 +34,6 @@ jobs:
           node-version: 22
       - run: npm install --no-audit --no-fund
       - run: npm test
-      - name: R2 bucket for the paintings (created once, free tier)
-        if: github.event_name != 'pull_request'
-        env:
-          CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-          CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          CF="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
-          H=(-H "X-Auth-Email: $CLOUDFLARE_EMAIL" -H "X-Auth-Key: $CLOUDFLARE_API_KEY")
-          if curl -sf "${H[@]}" "$CF/r2/buckets/th-karya" > /dev/null; then echo "th-karya: ada"; else
-            r=$(curl -s "${H[@]}" -H 'content-type: application/json' -X POST "$CF/r2/buckets" --data '{"name":"th-karya"}')
-            echo "$r" | jq -e .success > /dev/null && echo "th-karya: dibuat" || { echo "::error::R2 bucket th-karya tidak bisa dibuat: $(echo "$r" | jq -c .errors)"; exit 1; }
-          fi
       - name: Publish to workers.dev
         if: github.event_name != 'pull_request'
         env:
@@ -63,16 +50,20 @@ jobs:
         if: github.event_name != 'pull_request'
         run: |
           # a fresh workers.dev deployment can answer 404 for a few seconds
-          for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$URL/?situs=1th.my.id")" = 200 ] && break; sleep 3; done
+          for i in $(seq 1 30); do [ "$(curl -s -o /dev/null -w "%{http_code}" "$URL/api/sehat?situs=1th.my.id")" = 200 ] && break; sleep 3; done
           gagal=0
+          # the NFT museum pages moved to axto.io (owner, 23 Dec 2026): pages and painted works redirect, the rest answers here
+          n=$(jq -r '.situs["1th.my.id"].nomor[0]' src/pindah.json)
           for d in 1th 2th 3th 4th 5th 6th 7th 8th 9th; do
-            for p in "/" "/en/" "/galeri/1" "/aula/0" "/mahakarya" "/nft/5" "/nft/5/lihat" "/gambar/5.svg" "/kontrak.json" "/th.css" "/th.js" "/api/sehat" "/terbit/" "/terbit/rencana.json"; do
-              c=$(curl -s -o /dev/null -w '%{http_code}' "$URL$p?situs=$d.my.id")
-              [ "$c" = 200 ] || { echo "::error::$d.my.id$p → $c"; gagal=1; }
+            for p in "/:302" "/en/:302" "/galeri/1:302" "/aula/0:302" "/mahakarya:302" "/nft/123456789:200" "/gambar/123456789.svg:200" "/kontrak.json:200" "/api/sehat:200"; do
+              c=$(curl -s -o /dev/null -w '%{http_code}' "$URL${p%:*}?situs=$d.my.id")
+              [ "$c" = "${p##*:}" ] || { echo "::error::$d.my.id${p%:*} → $c (harap ${p##*:})"; gagal=1; }
             done
           done
+          c=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$URL/nft/$n?situs=1th.my.id"); echo "1th.my.id/nft/$n → $c"
+          case "$c" in "301 https://axto.io/media/dunia/aurelith/$n.json") ;; *) echo "::error::metadata karya tidak diarahkan ke axto.io"; gagal=1;; esac
           curl -s "$URL/api/sehat?situs=1th.my.id"; echo
-          [ "$gagal" = 0 ] && echo "semua halaman 200"
+          [ "$gagal" = 0 ] && echo "semua alamat sesuai"
           exit $gagal
       - name: Domains 1th–9th.my.id on the Worker
         if: github.event_name != 'pull_request'

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ethers } from 'ethers';
 import { DUNIA, KELAS, gambar, hargaUsdc, judul, letak, metadata, nomorAula, nomorMahakarya, sah, situsDari } from '../src/inti.mjs';
-import worker from '../src/index.mjs';
+import { asli as worker } from '../src/index.mjs';
 
 
 test('nine worlds, 90 galleries, no gallery name repeated anywhere', () => {
@@ -97,7 +97,7 @@ test('deploy plan: two deployers through the CREATE2 proxy, nine website address
 
 test('paintings: only painted numbers are shown, each with its own painting and story', async () => {
   const { gambarLukisan, terlukis } = await import('../src/inti.mjs');
-  const worker = (await import('../src/index.mjs')).default;
+  const worker = (await import('../src/index.mjs')).asli;
   const s = situsDari('2th.my.id');
   const a = nomorAula(3, 0);
   const b = nomorAula(3, 1_000_000);
@@ -161,7 +161,7 @@ test('Member Portal and no buyback anywhere on a th website', async () => {
 });
 
 test('looks: the nine websites never share the same home look', async () => {
-  const worker = (await import('../src/index.mjs')).default;
+  const worker = (await import('../src/index.mjs')).asli;
   const rupa = new Set();
   for (let i = 1; i <= 9; i++) {
     const html = await (await worker.fetch(new Request(`https://${i}th.my.id/`), {})).text();

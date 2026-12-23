@@ -101,7 +101,7 @@ export { panggilanPemilik, bacaPemilik };
 
 export const kontrakSitus = (s) => (ALAMAT.aktif ? ALAMAT.situs?.[s.domain] ?? null : null);
 
-export default {
+export const asli = {
   async fetch(request, env) {
     const url = new URL(request.url);
     const s = situsDari(url.hostname) ?? (url.hostname.endsWith('.workers.dev') ? situsDari(url.searchParams.get('situs') ?? '1th.my.id') : null);
@@ -145,5 +145,42 @@ export default {
       return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${u.map((p) => `<url><loc>https://${s.domain}${p}</loc></url>`).join('')}</urlset>`, { headers: { 'content-type': 'application/xml' } });
     }
     return env.ASSETS ? env.ASSETS.fetch(request) : tidakAda();
+  },
+};
+
+/**
+ * The th websites as NFT museums are closed (owner, 22–23 Dec 2026): every painted work now lives at axto.io, in the
+ * Pavilion of Nine Worlds. Pages go there; the token addresses fixed in each contract (/nft/<n>, /gambar/<n>.svg,
+ * /karya/…) answer with a permanent redirect to the work's own files at axto.io, so a wallet or marketplace still finds
+ * every token. Numbers that were never painted keep their generated metadata. Nothing is read from storage here.
+ */
+import PINDAH from './pindah.json' with { type: 'json' };
+const TUJUAN = PINDAH.tujuan;
+const pindah = (u, status = 301) => new Response(null, { status, headers: { location: u, 'cache-control': status === 301 ? 'public, max-age=86400' : 'no-store' } });
+export function alamatBaru(host, pathname) {
+  const s = situsDari(host);
+  const p = s ? PINDAH.situs[s.domain] : null;
+  if (!p) return null;
+  let jalur = pathname;
+  const en = jalur === '/en' || jalur.startsWith('/en/');
+  if (en) jalur = jalur.slice(3) || '/';
+  const awal = `${TUJUAN}${en ? '/en' : ''}/paviliun/${p.slug}/`;
+  const ada = (n) => p.nomor.includes(n);
+  let m;
+  if ((m = jalur.match(/^\/nft\/(\d{1,10})\/lihat$/))) return [ada(Number(m[1])) ? `${awal}${Number(m[1])}/` : awal, 301];
+  if ((m = jalur.match(/^\/nft\/(\d{1,10})$/)) && ada(Number(m[1]))) return [`${TUJUAN}/media/dunia/${p.slug}/${Number(m[1])}.json`, 301];
+  if ((m = jalur.match(/^\/gambar\/(\d{1,10})\.svg$/)) && ada(Number(m[1]))) return [`${TUJUAN}/media/dunia/${p.slug}/${Number(m[1])}.webp`, 301];
+  if ((m = jalur.match(/^\/karya\/[a-z0-9.]+\/(\d{1,10})(-k)?\.webp$/)) && ada(Number(m[1]))) return [`${TUJUAN}/media/dunia/${p.slug}/${Number(m[1])}${m[2] ?? ''}.webp`, 301];
+  if (jalur === '/' || jalur === '/mahakarya' || jalur === '/member' || /^\/(galeri|aula)\/\d{1,2}$/.test(jalur)) return [awal, 302];
+  return null;
+}
+export default {
+  async fetch(request, env = {}) {
+    const url = new URL(request.url);
+    const host = url.hostname.endsWith('.workers.dev') ? url.searchParams.get('situs') ?? '1th.my.id' : url.hostname;
+    const baru = alamatBaru(host, url.pathname);
+    if (baru) return pindah(baru[0], baru[1]);
+    const { KARYA, ...lain } = env; // the paintings are no longer read here
+    return asli.fetch(request, lain);
   },
 };

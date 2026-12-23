@@ -10,7 +10,4 @@ workers_dev = true
 directory = "public"
 binding = "ASSETS"
 
-# The paintings (ops/lukis/lukis.mjs): this repository's own R2 bucket, created by the painting and deploy workflows.
-[[r2_buckets]]
-binding = "KARYA"
-bucket_name = "th-karya"
+# The paintings moved to axto.io (owner, 23 Dec 2026): this Worker reads no storage any more (src/pindah.json).
