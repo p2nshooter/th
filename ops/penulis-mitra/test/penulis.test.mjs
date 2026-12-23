@@ -39,3 +39,10 @@ test('allocation uses the ledger when the real usage is not configured, and neve
   assert.equal(a.sisa, BATAS - 8800);
   assert.equal(a.nyata, false);
 });
+test('an account without R2 keeps the ledger in Workers KV', async () => {
+  const kv = new Map([[`penulis-mitra/jatah/${new Date(now).toISOString().slice(0, 10)}.json`, { terpakai: 5000 }]]);
+  const env = { LEDGER: { get: async (k, type) => (type === 'json' ? kv.get(k) ?? null : null) } };
+  const a = await allocation(env, now);
+  assert.equal(a.terpakai, 5000);
+  assert.equal(a.sisa, BATAS - 5000);
+});

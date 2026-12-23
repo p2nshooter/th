@@ -74,13 +74,18 @@ async function realUsage(env, d) {
   return (j.data.viewer?.accounts?.[0]?.aiInferenceAdaptiveGroups ?? []).reduce((n, x) => n + Number(x.sum?.totalNeurons ?? 0), 0);
 }
 const ledgerKey = (d) => `penulis-mitra/jatah/${d}.json`;
+// The ledger lives in R2 (STORE) where the account has it, or in Workers KV (LEDGER) on an account without R2: a daily
+// counter that expires after three days, which is what KV is for (never durable data).
 async function readLedger(env, d) {
+  if (!env.STORE && env.LEDGER) return Number((await env.LEDGER.get(ledgerKey(d), 'json'))?.terpakai || 0);
   const o = await env.STORE.get(ledgerKey(d));
   return o ? Number((await o.json()).terpakai || 0) : 0;
 }
 async function addLedger(env, d, n) {
   const now = (await readLedger(env, d)) + n;
-  await env.STORE.put(ledgerKey(d), JSON.stringify({ terpakai: Math.round(now), diperbarui: new Date().toISOString() }), { httpMetadata: { contentType: 'application/json' } });
+  const value = JSON.stringify({ terpakai: Math.round(now), diperbarui: new Date().toISOString() });
+  if (!env.STORE && env.LEDGER) return env.LEDGER.put(ledgerKey(d), value, { expirationTtl: 3 * 86400 });
+  await env.STORE.put(ledgerKey(d), value, { httpMetadata: { contentType: 'application/json' } });
 }
 /** Today's usage: the larger of the real reading and this Worker's own ledger. Unreadable real usage → ledger only. */
 export async function allocation(env, now = Date.now()) {
