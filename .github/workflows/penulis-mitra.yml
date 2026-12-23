@@ -33,7 +33,7 @@ jobs:
         run: node --test ops/penulis-mitra/test/*.test.mjs
       - name: Deploy the Worker
         working-directory: ops/penulis-mitra
-        run: npx -y wrangler@4 deploy 2>&1 | grep -vi "secret" | tee /tmp/deploy.log
+        run: set -o pipefail; npx -y wrangler@4 deploy 2>&1 | tee /tmp/deploy.log
       - name: Real-usage reading (th's own account, kept as Worker secrets; never printed)
         working-directory: ops/penulis-mitra
         run: |
