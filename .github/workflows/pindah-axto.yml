@@ -1,0 +1,92 @@
+name: th → axto.io (inventaris dan salinan)
+
+# The th collection moves to axto.io and axto.my.id (owner, 22–23 Dec 2026). `ekspor` copies every painted work (picture,
+# thumbnail, story, traits, place, contract) out of R2 th-karya into one archive attached to the release koleksi-th of this
+# repository, where the axto.io build picks it up. `inventaris` counts works and NFTs bought. Nothing is deleted here.
+on:
+  # the painting engine keeps feeding the Pavilion at axto.io (owner, 23 Dec 2026): after every painting run the archive is
+  # refreshed, and the axto.io build (every 6 hours) shows the new works
+  workflow_run:
+    workflows: ['th paintings on partner Kaggle accounts (Worker AI Mitra)', 'th paintings on Kaggle (free GPU)', 'th paintings (free daily allocation)']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      inventaris:
+        description: 'Also count NFTs bought on Base (slow) (ya/tidak)'
+        default: 'tidak'
+      hapus:
+        description: 'Delete the NFT data from R2 th-karya after checking the archive (ketik: hapus)'
+        default: 'tidak'
+
+permissions:
+  contents: read
+
+jobs:
+  ekspor:
+    if: github.event_name == 'workflow_run' || inputs.hapus != 'hapus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Salin karya dari R2
+        run: node ops/pindah/ekspor.mjs
+      - name: Arsip
+        run: |
+          tar -czf koleksi-th.tar.gz -C koleksi-th .
+          ls -la koleksi-th.tar.gz
+          sha256sum koleksi-th.tar.gz
+      - name: Lampirkan ke rilis koleksi-th
+        run: |
+          # never replace the archive with a smaller one (works are only ever added)
+          baru=$(jq '[.situs[].karya[]] | length' koleksi-th/koleksi.json)
+          lama=0
+          if gh release download koleksi-th -p koleksi-th.tar.gz -O lama.tar.gz 2>/dev/null; then mkdir lama && tar -xzf lama.tar.gz -C lama koleksi.json && lama=$(jq '[.situs[].karya[]] | length' lama/koleksi.json); fi
+          echo "karya: lama $lama, baru $baru"
+          if [ "$baru" -lt "$lama" ]; then echo "::warning::arsip baru lebih sedikit dari yang lama: tidak diganti"; exit 0; fi
+          gh release view koleksi-th > /dev/null 2>&1 || gh release create koleksi-th --title "Koleksi th untuk axto.io" --notes "Arsip karya th (gambar, cerita, sifat, tempat, kontrak) yang dipajang di axto.io." --latest=false
+          gh release upload koleksi-th koleksi-th.tar.gz --clobber
+  inventaris:
+    if: github.event_name == 'workflow_dispatch' && inputs.inventaris == 'ya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node ops/pindah/inventaris.mjs
+  hapus:
+    # owner, 23 Dec 2026: delete th's NFT data once the works live at axto.io; only on a manual run that types "hapus"
+    if: github.event_name == 'workflow_dispatch' && inputs.hapus == 'hapus'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Arsip koleksi-th
+        run: |
+          gh release download koleksi-th -p koleksi-th.tar.gz
+          mkdir arsip && tar -xzf koleksi-th.tar.gz -C arsip
+      - name: Hapus data NFT dari R2
+        run: ARSIP=arsip node ops/pindah/hapus.mjs
