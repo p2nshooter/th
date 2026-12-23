@@ -1,20 +1,52 @@
-name: th → axto.my.id (inventaris dan salinan)
+name: th → axto.io (inventaris dan salinan)
 
-# The th collection moves to axto.my.id (owner, 22 Dec 2026). This workflow only reads: it counts the works in the
-# R2 bucket th-karya and the NFTs bought on Base (ops/pindah/inventaris.mjs). Nothing is deleted here.
+# The th collection moves to axto.io and axto.my.id (owner, 22–23 Dec 2026). `ekspor` copies every painted work (picture,
+# thumbnail, story, traits, place, contract) out of R2 th-karya into one archive attached to the release koleksi-th of this
+# repository, where the axto.io build picks it up. `inventaris` counts works and NFTs bought. Nothing is deleted here.
 on:
   push:
     branches: [claude/pindah-axto]
     paths: [ops/pindah/**, .github/workflows/pindah-axto.yml]
   workflow_dispatch:
+    inputs:
+      inventaris:
+        description: 'Also count NFTs bought on Base (slow) (ya/tidak)'
+        default: 'tidak'
 
 permissions:
   contents: read
 
 jobs:
-  inventaris:
+  ekspor:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Salin karya dari R2
+        run: node ops/pindah/ekspor.mjs
+      - name: Arsip
+        run: |
+          tar -czf koleksi-th.tar.gz -C koleksi-th .
+          ls -la koleksi-th.tar.gz
+          sha256sum koleksi-th.tar.gz
+      - name: Lampirkan ke rilis koleksi-th
+        run: |
+          gh release view koleksi-th > /dev/null 2>&1 || gh release create koleksi-th --title "Koleksi th untuk axto.io" --notes "Arsip karya th (gambar, cerita, sifat, tempat, kontrak) yang dipajang di axto.io." --latest=false
+          gh release upload koleksi-th koleksi-th.tar.gz --clobber
+  inventaris:
+    if: github.event_name == 'workflow_dispatch' && inputs.inventaris == 'ya'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
