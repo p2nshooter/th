@@ -33,7 +33,8 @@ jobs:
         run: node --test ops/penulis-mitra/test/*.test.mjs
       - name: Deploy the Worker
         working-directory: ops/penulis-mitra
-        run: set -o pipefail; npx -y wrangler@4 deploy 2>&1 | tee /tmp/deploy.log
+        # The address names the account's workers.dev subdomain: it is never printed in this public repository's logs.
+        run: set -o pipefail; npx -y wrangler@4 deploy > /tmp/deploy.log 2>&1 || { sed -E 's/[a-z0-9-]+\.workers\.dev/***.workers.dev/g' /tmp/deploy.log; exit 1; }; sed -E 's/[a-z0-9-]+\.workers\.dev/***.workers.dev/g' /tmp/deploy.log
       - name: Real-usage reading (th's own account, kept as Worker secrets; never printed)
         working-directory: ops/penulis-mitra
         run: |
@@ -41,8 +42,8 @@ jobs:
           printf '%s' "$CLOUDFLARE_EMAIL" | npx -y wrangler@4 secret put CF_EMAIL >/dev/null
           printf '%s' "$CLOUDFLARE_API_KEY" | npx -y wrangler@4 secret put CF_API_KEY >/dev/null
           echo "secrets set"
-      - name: Address
+      - name: Health (address kept out of the log)
         run: |
           url=$(grep -oE 'https://penulis-mitra\.[a-z0-9-]+\.workers\.dev' /tmp/deploy.log | head -1)
-          echo "Penulis Mitra: ${url:-see the deploy log}" | tee -a "$GITHUB_STEP_SUMMARY"
-          [ -n "$url" ] && curl -s -o /dev/null -w "health %{http_code}\n" "$url/"
+          [ -n "$url" ] && echo "::add-mask::$url"
+          [ -n "$url" ] && curl -s -o /dev/null -w "health %{http_code}\n" "$url/" || echo "address not found in the deploy output"
