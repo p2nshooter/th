@@ -1,0 +1,48 @@
+name: Penulis Mitra (partner writer Worker for the article engine)
+
+# Owner, 22 Dec 2026: „Engine yg bikin NFT di situs th ganti aja jadi bikin artikel“ · „worker nya aja yg lu kirim kaya
+# axto.io“. Deploys ops/penulis-mitra to th's own Cloudflare account. The article engine of p2nshooter/ulyah.com calls it
+# with a GitHub OIDC token (no key is shared) and uses th's FREE Workers AI allocation only (stops at 9,000 neurons/day).
+on:
+  push:
+    branches: [main]
+    paths: ['ops/penulis-mitra/**', '.github/workflows/penulis-mitra.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: penulis-mitra
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test
+        run: node --test ops/penulis-mitra/test/*.test.mjs
+      - name: Deploy the Worker
+        working-directory: ops/penulis-mitra
+        run: set -o pipefail; npx -y wrangler@4 deploy 2>&1 | tee /tmp/deploy.log
+      - name: Real-usage reading (th's own account, kept as Worker secrets; never printed)
+        working-directory: ops/penulis-mitra
+        run: |
+          printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | npx -y wrangler@4 secret put CF_ACCOUNT_ID >/dev/null
+          printf '%s' "$CLOUDFLARE_EMAIL" | npx -y wrangler@4 secret put CF_EMAIL >/dev/null
+          printf '%s' "$CLOUDFLARE_API_KEY" | npx -y wrangler@4 secret put CF_API_KEY >/dev/null
+          echo "secrets set"
+      - name: Address
+        run: |
+          url=$(grep -oE 'https://penulis-mitra\.[a-z0-9-]+\.workers\.dev' /tmp/deploy.log | head -1)
+          echo "Penulis Mitra: ${url:-see the deploy log}" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ -n "$url" ] && curl -s -o /dev/null -w "health %{http_code}\n" "$url/"

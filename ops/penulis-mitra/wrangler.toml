@@ -1,0 +1,15 @@
+# Penulis Mitra: the article engine's partner writer in th's own Cloudflare account (free Workers AI only).
+# Deployed by .github/workflows/penulis-mitra.yml. Its address is not a secret: only GitHub Actions jobs of the allowed
+# repositories (src/index.mjs CALLERS) can use it, proven by an OIDC token signed by GitHub.
+name = "penulis-mitra"
+main = "src/index.mjs"
+compatibility_date = "2025-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# The Worker's ledger of today's neurons (stops below the free allocation even while GraphQL lags).
+[[r2_buckets]]
+binding = "STORE"
+bucket_name = "th-karya"
