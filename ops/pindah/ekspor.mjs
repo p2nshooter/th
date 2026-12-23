@@ -58,5 +58,7 @@ for (const s of DUNIA) {
   keluar.situs.push({ domain: s.domain, brand: s.brand, tagline: s.tagline, identitas: s.identitas, mahakarya: s.mahakarya, palet: s.palet, galeri: s.galeri, kontrak: ALAMAT.situs?.[s.domain] ?? null, karya });
   console.log(`${s.domain} (${s.brand}): ${karya.length} karya`);
 }
+// once the NFT data is deleted from R2, never replace the archive with an empty one
+if (!jumlah) { console.log('::error::tidak ada karya di R2: arsip lama dibiarkan'); process.exit(1); }
 writeFileSync(join(KELUAR, 'koleksi.json'), JSON.stringify(keluar));
 console.log(`jumlah: ${jumlah} karya`);
