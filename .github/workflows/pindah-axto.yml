@@ -4,9 +4,11 @@ name: th → axto.io (inventaris dan salinan)
 # thumbnail, story, traits, place, contract) out of R2 th-karya into one archive attached to the release koleksi-th of this
 # repository, where the axto.io build picks it up. `inventaris` counts works and NFTs bought. Nothing is deleted here.
 on:
-  push:
-    branches: [claude/pindah-axto]
-    paths: [ops/pindah/**, .github/workflows/pindah-axto.yml]
+  # the painting engine keeps feeding the Pavilion at axto.io (owner, 23 Dec 2026): after every painting run the archive is
+  # refreshed, and the axto.io build (every 6 hours) shows the new works
+  workflow_run:
+    workflows: ['th paintings on partner Kaggle accounts (Worker AI Mitra)', 'th paintings on Kaggle (free GPU)', 'th paintings (free daily allocation)']
+    types: [completed]
   workflow_dispatch:
     inputs:
       inventaris:
@@ -21,7 +23,7 @@ permissions:
 
 jobs:
   ekspor:
-    if: github.event_name == 'push' || inputs.hapus != 'hapus'
+    if: github.event_name == 'workflow_run' || inputs.hapus != 'hapus'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -45,6 +47,12 @@ jobs:
           sha256sum koleksi-th.tar.gz
       - name: Lampirkan ke rilis koleksi-th
         run: |
+          # never replace the archive with a smaller one (works are only ever added)
+          baru=$(jq '[.situs[].karya[]] | length' koleksi-th/koleksi.json)
+          lama=0
+          if gh release download koleksi-th -p koleksi-th.tar.gz -O lama.tar.gz 2>/dev/null; then mkdir lama && tar -xzf lama.tar.gz -C lama koleksi.json && lama=$(jq '[.situs[].karya[]] | length' lama/koleksi.json); fi
+          echo "karya: lama $lama, baru $baru"
+          if [ "$baru" -lt "$lama" ]; then echo "::warning::arsip baru lebih sedikit dari yang lama: tidak diganti"; exit 0; fi
           gh release view koleksi-th > /dev/null 2>&1 || gh release create koleksi-th --title "Koleksi th untuk axto.io" --notes "Arsip karya th (gambar, cerita, sifat, tempat, kontrak) yang dipajang di axto.io." --latest=false
           gh release upload koleksi-th koleksi-th.tar.gz --clobber
   inventaris:
