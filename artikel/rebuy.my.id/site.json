@@ -1,0 +1,102 @@
+{
+  "domain": "rebuy.my.id",
+  "since": "2026-12-23",
+  "name": "REBUY",
+  "expansion": "Repair, Evaluate, Buy again, Be sure",
+  "tagline": "A guide to smart shopping and preloved goods: check first, care for things longer, save more",
+  "description": "REBUY is an online magazine about smart shopping and preloved goods: buying second-hand, checking quality, repair and care, warranties and consumer rights, frugal living and the circular economy.",
+  "lang": "en",
+  "locale": "en-GB",
+  "ogLocale": "en_GB",
+  "trackId": "rebuy-my-id",
+  "worker": "rebuy-my-id",
+  "themeColor": "#2f5d50",
+  "email": "redaksi@rebuy.my.id",
+  "draft": true,
+  "author": "REBUY editorial team",
+  "fonts": "https://fonts.googleapis.com/css2?family=Corben:wght@400;700&family=Readex+Pro:wght@400;500;600;700&display=swap",
+  "paths": {
+    "article": "/tips/",
+    "category": "/aisles/"
+  },
+  "categories": [
+    {
+      "slug": "buying-second-hand",
+      "name": "Buying Second-hand",
+      "icon": "tas",
+      "description": "Hunting for preloved goods safely: where to buy, what to ask the seller, haggling politely, avoiding scams and working out a fair price for a used item."
+    },
+    {
+      "slug": "checking-quality",
+      "name": "Checking Quality",
+      "icon": "kaca",
+      "description": "Checklists before you pay: electronics, phones, clothes, shoes, furniture and vehicles. What to look at, test and ask so you do not regret the purchase."
+    },
+    {
+      "slug": "repair-and-care",
+      "name": "Repair & Care",
+      "icon": "kunci",
+      "description": "Making things last longer: routine care, small repairs you can do yourself, when to see a repairer, and how to clean second-hand items before use."
+    },
+    {
+      "slug": "warranty-and-consumer-rights",
+      "name": "Warranty & Consumer Rights",
+      "icon": "perisai",
+      "description": "Knowing your rights as a buyer: official and shop warranties, warranty cards, returns, proof of purchase, Indonesia's Consumer Protection Law, and where to complain."
+    },
+    {
+      "slug": "frugal-living",
+      "name": "Frugal Living",
+      "icon": "celengan",
+      "description": "Calmer shopping habits: writing a list, delaying impulse buys, comparing prices, using promotions sensibly and telling needs from wants."
+    },
+    {
+      "slug": "circular-economy",
+      "name": "Circular Economy",
+      "icon": "putar",
+      "description": "Extending the life of things for the planet and your wallet: reselling, swapping, donating, recycling properly, renting instead of buying, and the waste our things leave behind."
+    }
+  ],
+  "promo": {
+    "slug": "axto-museum",
+    "label": "✦ AXTO Museum"
+  },
+  "menu": [
+    {
+      "label": "About Us",
+      "href": "/about/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact/"
+    }
+  ],
+  "legal": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy-policy/"
+    },
+    {
+      "label": "Cookie Policy",
+      "href": "/cookie-policy/"
+    },
+    {
+      "label": "Terms and Conditions",
+      "href": "/terms/"
+    },
+    {
+      "label": "Disclaimer",
+      "href": "/disclaimer/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    }
+  ],
+  "photoStyle": "nft",
+  "photoMotion": "drift"
+}
