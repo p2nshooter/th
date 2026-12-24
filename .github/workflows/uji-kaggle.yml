@@ -1,10 +1,8 @@
 name: Uji token Kaggle (KAGGLE_API_TOKEN, _1, _2 milik repo ini)
 
-# Pemilik, 24 Des 2026: „Jgn make kaggle_key dan kaggle_username lg … KAGGLE_API_TOKEN, KAGGLE_API_TOKEN_1,
-# KAGGLE_API_TOKEN_2 … segera di uji, klo akun kaggle yg belum terverifikasi fungsinya kurang maximal atau tidak
-# berfungsi, sy bikin kaggle_api_token lg“ · „Kaggle_api_token nya jgn campur dengan repo lain“.
-# Setiap token menjalankan satu notebook kecil (±1 menit, GPU + internet dinyalakan) dan melaporkan: token diterima,
-# GPU tersedia, internet tersedia (akun belum terverifikasi telepon biasanya tanpa internet/GPU). Nama akun tidak dicetak.
+# Pemilik, 24 Des 2026: „KAGGLE_API_TOKEN, KAGGLE_API_TOKEN_1, KAGGLE_API_TOKEN_2 … segera di uji“ · „Kaggle_api_token nya
+# jgn campur dengan repo lain“. Laporan per token: diterima atau tidak, alasan notebook ditolak, akun sama/beda (huruf
+# A/B/C, tanpa nama), GPU, internet, dan pustaka yang tersedia. Nama akun tidak pernah dicetak.
 on:
   workflow_dispatch: {}
   push:
@@ -17,75 +15,109 @@ permissions:
 jobs:
   uji:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        token: [KAGGLE_API_TOKEN, KAGGLE_API_TOKEN_1, KAGGLE_API_TOKEN_2]
-    name: ${{ matrix.token }}
-    env:
-      NAMA: ${{ matrix.token }}
-      TOKEN: ${{ matrix.token == 'KAGGLE_API_TOKEN' && secrets.KAGGLE_API_TOKEN || matrix.token == 'KAGGLE_API_TOKEN_1' && secrets.KAGGLE_API_TOKEN_1 || secrets.KAGGLE_API_TOKEN_2 }}
+    timeout-minutes: 40
     steps:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: pip install -q 'kaggle>=2.0'
-      - name: Uji
+      - name: Uji tiga token
+        env:
+          T0: ${{ secrets.KAGGLE_API_TOKEN }}
+          T1: ${{ secrets.KAGGLE_API_TOKEN_1 }}
+          T2: ${{ secrets.KAGGLE_API_TOKEN_2 }}
         run: |
-          [ -n "$TOKEN" ] || { echo "### $NAMA: secret kosong" >> "$GITHUB_STEP_SUMMARY"; echo "$NAMA kosong"; exit 0; }
-          export KAGGLE_API_TOKEN="$TOKEN"
           mkdir -p /tmp/k && cd /tmp/k
           cat > uji.py <<'PY'
-          import json, subprocess, urllib.request
-          r = {}
+          import json, subprocess, shutil, sys, urllib.request, importlib.metadata as md
+          r = {"python": sys.version.split()[0]}
           try:
-              r["gpu"] = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"], capture_output=True, text=True, timeout=30).stdout.strip().replace("\n", " + ") or "tidak ada"
+              r["gpu"] = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader"], capture_output=True, text=True, timeout=30).stdout.strip().replace("\n", " + ") or "tidak ada"
           except Exception:
               r["gpu"] = "tidak ada"
           try:
               urllib.request.urlopen("https://pypi.org/simple/", timeout=15); r["internet"] = "ada"
           except Exception:
               r["internet"] = "tidak ada"
+          for p in ("torch", "transformers", "diffusers", "accelerate", "bitsandbytes", "vllm"):
+              try: r[p] = md.version(p)
+              except Exception: r[p] = "-"
+          r["disk_GB"] = round(shutil.disk_usage("/kaggle/working" if __import__("os").path.isdir("/kaggle/working") else "/").free / 1e9)
           print("HASIL " + json.dumps(r))
           PY
-          python - <<'PY'
-          import json, os, time, sys, glob
-          from kaggle.api.kaggle_api_extended import KaggleApi
-          nama = os.environ["NAMA"]; ringkas = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
-          api = KaggleApi()
+          cat > satu.py <<'PY'
+          import glob, hashlib, json, os, re, sys, tempfile, time
+          lajur = sys.argv[1]
+          mentah = os.environ.pop("TOKEN", "")
+          out = {"secret": bool(mentah.strip())}
+          m = re.search(r"KGAT_[A-Za-z0-9_\-]+", mentah)
+          out["format_KGAT"] = bool(m)
+          for k in ("KAGGLE_USERNAME", "KAGGLE_KEY", "KAGGLE_API_TOKEN"): os.environ.pop(k, None)
+          os.environ["KAGGLE_API_TOKEN"] = m.group(0) if m else mentah.strip()
+          os.environ["KAGGLE_CONFIG_DIR"] = tempfile.mkdtemp()
+          user = ""
+          def bersih(s):
+              s = str(s)
+              if user: s = re.sub(re.escape(user), "***", s, flags=re.I)
+              return re.sub(r"KGAT_[A-Za-z0-9_\-]+", "KGAT_***", s)[:300]
+          def selesai():
+              print("LAPORAN " + json.dumps(out)); sys.exit(0)
           try:
-              api.authenticate(); user = api.get_config_value("username")
+              from kaggle.api.kaggle_api_extended import KaggleApi
+              api = KaggleApi(); api.authenticate(); api.kernels_list(mine=True, page_size=1)
+              user = api.get_config_value("username") or ""
+              out["diterima"] = True
           except BaseException as e:
-              print(f"{nama}: token DITOLAK ({type(e).__name__})"); ringkas.write(f"### {nama}: token ditolak\n"); sys.exit(1)
-          print(f"::add-mask::{user}")
-          slug = "uji-token-" + nama.lower().replace("_", "-")
+              out["diterima"] = False; out["alasan"] = bersih(f"{type(e).__name__}: {e}"); selesai()
+          out["nama_akun_terbaca"] = bool(user)
+          if not user: out["alasan"] = "token diterima tapi nama akun tidak terbaca"; selesai()
+          out["sidik"] = hashlib.sha256(user.lower().encode()).hexdigest()
+          slug = f"uji-token-lajur-{lajur}"
+          d = tempfile.mkdtemp()
+          open(f"{d}/uji.py", "w").write(open("uji.py").read())
           json.dump({"id": f"{user}/{slug}", "title": slug, "code_file": "uji.py", "language": "python", "kernel_type": "script",
-                     "is_private": True, "enable_gpu": True, "enable_internet": True, "dataset_sources": [], "kernel_sources": [], "competition_sources": []},
-                    open("kernel-metadata.json", "w"))
+                     "is_private": True, "enable_gpu": True, "enable_internet": True, "machine_shape": "NvidiaTeslaT4"},
+                    open(f"{d}/kernel-metadata.json", "w"))
           try:
-              api.kernels_push(".")
+              r = api.kernels_push(d); err = getattr(r, "error", None)
           except BaseException as e:
-              print(f"{nama}: token diterima, tapi notebook tidak bisa dijalankan: {str(e)[:200]}"); ringkas.write(f"### {nama}: token diterima, notebook ditolak\n"); sys.exit(1)
+              err = f"{type(e).__name__}: {e}"
+          if err: out["push_ditolak"] = bersih(err); selesai()
           status = "?"
-          for _ in range(60):
+          for _ in range(80):
               time.sleep(15)
-              try:
-                  s = api.kernels_status(f"{user}/{slug}"); status = str(getattr(s, "status", s)).lower()
-              except BaseException as e:
-                  status = f"? {str(e)[:80]}"
-              print("status:", status)
-              if any(k in status for k in ("complete", "error", "cancel")): break
-          hasil = {}
+              try: status = str(api.kernels_status(f"{user}/{slug}").status).split(".")[-1].lower()
+              except BaseException as e: status = "? " + bersih(e)
+              if status.startswith(("complete", "error", "cancel")): break
+          out["status"] = status
           try:
-              api.kernels_output(f"{user}/{slug}", "out")
-              import re
-              for f in glob.glob("out/*"):
-                  m = re.search(r'HASIL (\\?\{.*?\})', open(f, errors="ignore").read())
-                  if m: hasil = json.loads(m.group(1).replace('\\"', '"'))
+              api.kernels_output(f"{user}/{slug}", f"{d}/out", quiet=True)
+              for f in glob.glob(f"{d}/out/*"):
+                  s = open(f, errors="ignore").read()
+                  mm = re.search(r'HASIL (\{.*?\})', s.replace('\\"', '"').replace("\\n", " "))
+                  if mm: out["hasil"] = json.loads(mm.group(1))
           except BaseException as e:
-              print("output:", str(e)[:120])
-          gpu = hasil.get("gpu", "?"); net = hasil.get("internet", "?")
-          print(f"{nama}: token diterima · status {status} · GPU {gpu} · internet {net}")
-          ringkas.write(f"### {nama}: token diterima · status {status} · GPU {gpu} · internet {net}\n")
+              out["output"] = bersih(e)
+          selesai()
           PY
+          cat > semua.py <<'PY'
+          import json, os, subprocess
+          nama = ["KAGGLE_API_TOKEN", "KAGGLE_API_TOKEN_1", "KAGGLE_API_TOKEN_2"]
+          procs = []
+          for i in range(3):
+              env = {k: v for k, v in os.environ.items() if k not in ("T0", "T1", "T2")}
+              env["TOKEN"] = os.environ.get(f"T{i}", "")
+              procs.append(subprocess.Popen(["python", "satu.py", str(i)], env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True))
+          akun = {}
+          ringkas = open(os.environ["GITHUB_STEP_SUMMARY"], "a")
+          for i, p in enumerate(procs):
+              out = p.communicate()[0]
+              baris = [l for l in out.splitlines() if l.startswith("LAPORAN ")]
+              r = json.loads(baris[-1][8:]) if baris else {"alasan": "uji berhenti tanpa laporan"}
+              sidik = r.pop("sidik", None)
+              if sidik: r["akun"] = akun.setdefault(sidik, "ABC"[len(akun)])
+              print(f"{nama[i]}: {json.dumps(r, ensure_ascii=False)}")
+              ringkas.write(f"- **{nama[i]}**: `{json.dumps(r, ensure_ascii=False)}`\n")
+          print(f"jumlah akun Kaggle berbeda: {len(akun)}")
+          PY
+          python semua.py
