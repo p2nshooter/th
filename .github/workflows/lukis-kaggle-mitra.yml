@@ -1,7 +1,9 @@
 name: th paintings on partner Kaggle accounts (Worker AI Mitra)
 
-# Extra painting lanes for 1th–9th.my.id: free Kaggle GPU hours of the owner's other Kaggle accounts (lanes 2–4).
-# A lane runs only when its account pair is set in this repository; a lane without one is skipped.
+# Extra painting lanes for 1th–9th.my.id: free Kaggle GPU hours of the owner's other Kaggle accounts (lanes 2 and 3).
+# Owner, 24 Dec 2026: each lane uses its own Kaggle API token set in this repository (lane 2: KAGGLE_API_TOKEN_1,
+# lane 3: KAGGLE_API_TOKEN_2), never another repository's token and never the old username + key pair.
+# A lane runs only when its token is set; a lane without one is skipped.
 # These accounts also serve other projects (such as the film engine), so each lane runs one shorter session a day
 # (about 14 GPU hours a week of the roughly 30 an account gets) and waits when both of the account's GPU slots are busy.
 # Same order and same R2 as the main lane (ops/lukis/kaggle.mjs); each lane keeps its own queue, so no number is
@@ -31,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lajur: [2, 3, 4]
+        lajur: [2, 3]
     concurrency:
       group: th-kaggle-${{ matrix.lajur }}
       cancel-in-progress: false
@@ -40,16 +42,14 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-      KAGGLE_USERNAME: ${{ matrix.lajur == 2 && secrets.KAGGLE_USERNAME_2 || matrix.lajur == 3 && secrets.KAGGLE_USERNAME_3 || matrix.lajur == 4 && secrets.KAGGLE_USERNAME_4 || '' }}
-      KAGGLE_KEY: ${{ matrix.lajur == 2 && secrets.KAGGLE_KEY_2 || matrix.lajur == 3 && secrets.KAGGLE_KEY_3 || matrix.lajur == 4 && secrets.KAGGLE_KEY_4 || '' }}
-      KAGGLE_API_TOKEN: ''
+      KAGGLE_API_TOKEN: ${{ matrix.lajur == 2 && secrets.KAGGLE_API_TOKEN_1 || matrix.lajur == 3 && secrets.KAGGLE_API_TOKEN_2 || '' }}
       BATAS_DETIK: ${{ (inputs.menit || '120') }}
     steps:
       - name: Is this lane's account set?
         id: akun
         run: |
-          if [ -n "$KAGGLE_USERNAME" ] && [ -n "$KAGGLE_KEY" ]; then echo "ada=1" >> "$GITHUB_OUTPUT"
-          else echo "::notice::lane $LAJUR has no Kaggle account set, skipped"; echo "ada=0" >> "$GITHUB_OUTPUT"; fi
+          if [ -n "$KAGGLE_API_TOKEN" ]; then echo "ada=1" >> "$GITHUB_OUTPUT"
+          else echo "::notice::lane $LAJUR has no Kaggle API token set, skipped"; echo "ada=0" >> "$GITHUB_OUTPUT"; fi
       - if: steps.akun.outputs.ada == '1'
         uses: actions/checkout@v4
       - if: steps.akun.outputs.ada == '1'
