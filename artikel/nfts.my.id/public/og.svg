@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d1b3a"/><stop offset="1" stop-color="#2e2a5c"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e4572e"/><stop offset=".5" stop-color="#f2b134"/><stop offset="1" stop-color="#1f9e89"/></linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#n)"/>
+  <g stroke="#8d88d8" stroke-width="1" opacity=".25">
+    <path d="M100 0V630M250 0V630M400 0V630M550 0V630M700 0V630M850 0V630M1000 0V630M1150 0V630"/>
+    <path d="M0 90H1200M0 210H1200M0 330H1200M0 450H1200M0 570H1200"/>
+  </g>
+  <g font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="64" fill="#1d1b3a" text-anchor="middle">
+    <rect x="80" y="120" width="96" height="116" rx="16" fill="#e4572e"/><text x="128" y="202">N</text>
+    <rect x="188" y="120" width="96" height="116" rx="16" fill="#1f9e89"/><text x="236" y="202">F</text>
+    <rect x="296" y="120" width="96" height="116" rx="16" fill="#f2b134"/><text x="344" y="202">T</text>
+    <rect x="404" y="120" width="96" height="116" rx="16" fill="#5b5bd6"/><text x="452" y="202">S</text>
+  </g>
+  <text x="80" y="310" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#ffd98a" letter-spacing="3">NALAR · FOKUS · TEKNIK · SENI</text>
+  <text x="80" y="380" font-family="Arial, sans-serif" font-size="40" font-weight="700" fill="#f6f1e7">Panduan seni &amp; kreativitas</text>
+  <text x="80" y="430" font-family="Arial, sans-serif" font-size="28" fill="#d9d4ea">Ilustrasi digital · Fotografi ponsel · Desain grafis</text>
+  <text x="80" y="470" font-family="Arial, sans-serif" font-size="28" fill="#d9d4ea">Menggambar · Hak cipta kreator · Merawat karya</text>
+  <text x="80" y="560" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#f2b134">nfts.my.id</text>
+  <g transform="translate(760 110)">
+    <path d="M60 420L130 40M260 420L190 40M160 30V430" stroke="#c9a46a" stroke-width="10" stroke-linecap="round"/>
+    <rect x="30" y="60" width="260" height="290" rx="8" fill="#f6f1e7"/>
+    <circle cx="220" cy="130" r="30" fill="#f2b134"/>
+    <path d="M42 320c38-50 70-66 106-50s64 2 100-38l30-30v148H42z" fill="#1f9e89" opacity=".85"/>
+    <path d="M52 250c50-62 88 12 130-24s58-62 90-38" fill="none" stroke="url(#s)" stroke-width="16" stroke-linecap="round"/>
+  </g>
+</svg>

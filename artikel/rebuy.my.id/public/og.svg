@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#efe4d2"/>
+  <g>
+    <path d="M0 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M60 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M120 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M180 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M240 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M300 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M360 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M420 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M480 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M540 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M600 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M660 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M720 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M780 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M840 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M900 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M960 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M1020 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/><path d="M1080 0h60v40a30 30 0 0 1-60 0z" fill="#2f5d50"/><path d="M1140 0h60v40a30 30 0 0 1-60 0z" fill="#e5d5ba"/>
+  </g>
+  <g transform="translate(80 140)">
+    <path d="M0 0h96l60 60-84 84L0 72z" fill="#e0a526" stroke="#2b2a28" stroke-width="6" stroke-linejoin="round"/>
+    <circle cx="34" cy="34" r="13" fill="#efe4d2" stroke="#2b2a28" stroke-width="5"/>
+  </g>
+  <text x="270" y="230" font-family="Georgia, serif" font-size="120" font-weight="700" fill="#2b2a28" letter-spacing="6">REBUY</text>
+  <text x="80" y="345" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#2f5d50" letter-spacing="2">RAWAT · EVALUASI · BELI ULANG · YAKIN</text>
+  <text x="80" y="415" font-family="Georgia, serif" font-size="44" font-weight="700" fill="#2b2a28">Belanja bijak &amp; barang preloved</text>
+  <text x="80" y="465" font-family="Arial, sans-serif" font-size="27" fill="#5f5a50">Membeli barang bekas · Memeriksa kualitas · Reparasi</text>
+  <text x="80" y="505" font-family="Arial, sans-serif" font-size="27" fill="#5f5a50">Garansi &amp; hak konsumen · Hidup hemat · Ekonomi sirkular</text>
+  <rect x="80" y="545" width="210" height="46" rx="10" fill="#2f5d50" stroke="#2b2a28" stroke-width="3"/>
+  <text x="185" y="577" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#efe4d2">rebuy.my.id</text>
+  <g transform="translate(930 300)" fill="none" stroke="#2f5d50" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M110 -20a120 120 0 0 0-210 -20M-110 20a120 120 0 0 0 210 20"/><path d="M-106 -92v56h56M106 92v-56h-56"/>
+  </g>
+</svg>
