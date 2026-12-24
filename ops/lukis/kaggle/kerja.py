@@ -13,6 +13,10 @@ except Exception as e:
     log('NO INTERNET in this Kaggle session:', type(e).__name__, '- verify the phone number of this repository\'s Kaggle account, then run again')
     sys.exit(3)
 subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', 'diffusers>=0.32', 'accelerate', 'bitsandbytes>=0.43', 'transformers>=4.45', 'peft'], check=False)
+# Kaggle's image ships torchao 0.10; current peft refuses any torchao older than 0.16 and then cannot load the
+# SDXL-Lightning LoRA (lanes 2 and 3 failed this way on 24 Dec 2026, after an hour of stories). peft only uses
+# torchao when it is installed, so it is removed before diffusers and peft are imported.
+subprocess.run([sys.executable, '-m', 'pip', 'uninstall', '-y', '-q', 'torchao'], check=False)
 import torch
 from pathlib import Path
 from PIL import Image

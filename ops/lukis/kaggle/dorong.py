@@ -3,28 +3,21 @@
 import json, os, re, sys, tempfile, time
 from pathlib import Path
 code, out = sys.argv[1], sys.argv[2]
-# Kaggle has two kinds of key: the newer API token (starts with KGAT_) and the older key that goes with a username.
-# Owner, 22 Dec 2026: an account may be set as username + key in either kind. Each way in is tried until one works.
-nama = os.environ.get('KAGGLE_USERNAME', '').strip(); kunci = os.environ.get('KAGGLE_KEY', '').strip()
-token_lain = os.environ.get('KAGGLE_API_TOKEN', '')
-for k in ('KAGGLE_USERNAME', 'KAGGLE_KEY', 'KAGGLE_API_TOKEN'): os.environ.pop(k, None)
-cara = []
-if nama and kunci and not kunci.startswith('KGAT_'): cara.append({'KAGGLE_USERNAME': nama, 'KAGGLE_KEY': kunci})
-for t in (kunci, token_lain):
-    m = re.search(r'KGAT_[A-Za-z0-9]+', t)
-    if m: cara.append({'KAGGLE_API_TOKEN': m.group(0)})
+# Owner, 24 Dec 2026: only Kaggle API tokens (KGAT_…) are used now, one per lane, each set as its own secret of this
+# repository (KAGGLE_API_TOKEN, KAGGLE_API_TOKEN_1, KAGGLE_API_TOKEN_2) and never shared with another repository.
+# The old username + key pair is not read any more. The workflow passes the lane's token as KAGGLE_API_TOKEN.
+m = re.search(r'KGAT_[A-Za-z0-9_\-]+', os.environ.get('KAGGLE_API_TOKEN', ''))
+for k in ('KAGGLE_USERNAME', 'KAGGLE_KEY', 'KAGGLE_API_TOKEN', 'KAGGLE_CONFIG_DIR'): os.environ.pop(k, None)
+if not m: raise SystemExit('kaggle: this lane has no Kaggle API token (a KGAT_ token from kaggle.com/settings/api)')
+os.environ['KAGGLE_API_TOKEN'] = m.group(0)
+os.environ['KAGGLE_CONFIG_DIR'] = tempfile.mkdtemp()  # a fresh config per run, so no cached name from another token
 from kaggle.api.kaggle_api_extended import KaggleApi
-api = None; user = ''
-for c in cara:
-    for k in ('KAGGLE_USERNAME', 'KAGGLE_KEY', 'KAGGLE_API_TOKEN'): os.environ.pop(k, None)
-    os.environ.update(c)
-    try:
-        coba = KaggleApi(); coba.authenticate(); coba.kernels_list(mine=True, page_size=1)
-        api = coba; user = coba.get_config_value('username') or nama; break
-    except BaseException as e:
-        print(f'kaggle: one way in was refused ({type(e).__name__})', flush=True)
-if api is None: raise SystemExit('kaggle: this account\'s key was refused by Kaggle (check that the key is current)')
-if not user: raise SystemExit('kaggle: no account (KAGGLE_USERNAME + KAGGLE_KEY or KAGGLE_API_TOKEN missing)')
+try:
+    api = KaggleApi(); api.authenticate(); api.kernels_list(mine=True, page_size=1)
+    user = api.get_config_value('username') or ''
+except BaseException as e:
+    raise SystemExit(f'kaggle: this lane\'s token was refused by Kaggle ({type(e).__name__}); check that it is current')
+if not user: raise SystemExit('kaggle: Kaggle accepted the token but gave no account name')
 import hashlib
 lajur = os.environ.get('LAJUR', '1')
 print(f'kaggle lane {lajur}: signed in, account fingerprint', hashlib.sha256(user.lower().encode()).hexdigest()[:10], flush=True)
@@ -56,4 +49,9 @@ for f in Path(out).glob('*.log'):  # the notebook's own log: its last meaningful
     isi = [t.rstrip().split('\r')[-1] for t in ''.join(baris).split('\n')]
     isi = [t for t in isi if t.strip() and 'NbConvertApp' not in t]
     for t in isi[-(150 if status != 'complete' else 40):]: print('  |', t[:300])
+if status != 'complete':  # Kaggle's own reason, for a session that stopped before writing any log
+    try:
+        pesan = getattr(api.kernels_status(ref), 'failure_message', '') or ''
+        if pesan: print('kaggle says:', str(pesan)[:400], flush=True)
+    except Exception: pass
 print(f'kaggle: finished with {status} after {int((time.time()-t0)/60)} min')
