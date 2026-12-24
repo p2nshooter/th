@@ -5,9 +5,12 @@
  *                            karya: [{ n, galeri, aula, urut | mahakarya, judul, cerita }] }] }
  *   KELUAR/karya/<domain>/<n>.webp (1024 px) and <n>-k.webp (400 px)
  * Reads only; deletes nothing. The workflow packs the folder and attaches it to the release koleksi-th of this repository.
- *   env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL, CLOUDFLARE_API_KEY; KELUAR (default koleksi-th)
+ * Owner, 24 Dec 2026 („Hapus aja data2 yg sudah di migrasi kan biar ga pusing dan ga campur aduk“): R2 now only holds the
+ * works painted since the last export. So the new archive is the previous archive (LAMA, its unpacked folder) plus what R2
+ * holds; a work in both is taken from R2. After the upload, ops/pindah/hapus.mjs removes the exported works from R2.
+ *   env: CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_EMAIL, CLOUDFLARE_API_KEY; KELUAR (default koleksi-th); LAMA (optional)
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ALAMAT from '../../app/src/alamat.json' with { type: 'json' };
 import DUNIA from '../../app/src/dunia.json' with { type: 'json' };
@@ -28,17 +31,28 @@ async function ambil(key) {
   throw new Error(`R2 ${key}: tidak terbaca`);
 }
 
+const LAMA = process.env.LAMA || '';
+const lama = LAMA && existsSync(join(LAMA, 'koleksi.json')) ? JSON.parse(readFileSync(join(LAMA, 'koleksi.json'), 'utf8')) : { situs: [] };
+const lamaDari = (domain) => new Map((lama.situs.find((x) => x.domain === domain)?.karya ?? []).filter((k) => existsSync(join(LAMA, 'karya', domain, `${k.n}.webp`))).map((k) => [k.n, k]));
 const keluar = { dibuat: new Date().toISOString(), situs: [] };
-let jumlah = 0;
+let jumlah = 0, dariR2 = 0, dariLama = 0;
 for (const s of DUNIA) {
+  const diLama = lamaDari(s.domain);
   const kb = await ambil(`katalog/${s.domain}.json`);
   const kat = kb ? JSON.parse(kb.toString('utf8')) : { aula: {}, mahakarya: [] };
-  const nomor = [...Object.values(kat.aula ?? {}).flat(), ...(kat.mahakarya ?? [])].filter((n) => sah(n));
+  const nomor = [...Object.values(kat.aula ?? {}).flat(), ...(kat.mahakarya ?? []), ...diLama.keys()].filter((n) => sah(n));
   mkdirSync(join(KELUAR, 'karya', s.domain), { recursive: true });
   const karya = [];
   for (const n of [...new Set(nomor)].sort((a, b) => a - b)) {
     const besar = await ambil(`karya/${s.domain}/${n}.webp`);
+    if (!besar && diLama.has(n)) {  // already exported earlier and since removed from R2: kept as it was
+      for (const f of [`${n}.webp`, `${n}-k.webp`]) if (existsSync(join(LAMA, 'karya', s.domain, f))) copyFileSync(join(LAMA, 'karya', s.domain, f), join(KELUAR, 'karya', s.domain, f));
+      if (!existsSync(join(KELUAR, 'karya', s.domain, `${n}-k.webp`))) copyFileSync(join(LAMA, 'karya', s.domain, `${n}.webp`), join(KELUAR, 'karya', s.domain, `${n}-k.webp`));
+      karya.push(diLama.get(n)); dariLama++;
+      continue;
+    }
     if (!besar) { console.log(`::warning::${s.domain} #${n}: lukisan tidak ada, dilewati`); continue; }
+    dariR2++;
     const kecil = (await ambil(`karya/${s.domain}/${n}-k.webp`)) ?? besar;
     const cb = await ambil(`karya/${s.domain}/${n}.json`);
     const c = cb ? JSON.parse(cb.toString('utf8')) : {};
@@ -61,4 +75,4 @@ for (const s of DUNIA) {
 // once the NFT data is deleted from R2, never replace the archive with an empty one
 if (!jumlah) { console.log('::error::tidak ada karya di R2: arsip lama dibiarkan'); process.exit(1); }
 writeFileSync(join(KELUAR, 'koleksi.json'), JSON.stringify(keluar));
-console.log(`jumlah: ${jumlah} karya`);
+console.log(`jumlah: ${jumlah} karya (${dariR2} dari R2, ${dariLama} dari arsip sebelumnya)`);
