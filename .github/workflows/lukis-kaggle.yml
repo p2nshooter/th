@@ -33,7 +33,9 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}   # this repository's own token only (owner, 24 Dec 2026)
+      # owner, 25 Dec 2026: lanes paint with the tokens of verified Kaggle accounts (KAGGLE_API_TOKEN_3/_4/_5); the earlier
+      # tokens' accounts are not phone-verified, so their notebooks get no internet. Lane 1 falls back to KAGGLE_API_TOKEN.
+      KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN_3 || secrets.KAGGLE_API_TOKEN }}
       LAJUR: 1
       BATAS_DETIK: ${{ (inputs.menit || '290') }}
     steps:

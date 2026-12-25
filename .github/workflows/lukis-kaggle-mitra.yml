@@ -1,8 +1,9 @@
 name: th paintings on partner Kaggle accounts (Worker AI Mitra)
 
 # Extra painting lanes for 1th–9th.my.id: free Kaggle GPU hours of the owner's other Kaggle accounts (lanes 2 and 3).
-# Owner, 24 Dec 2026: each lane uses its own Kaggle API token set in this repository (lane 2: KAGGLE_API_TOKEN_1,
-# lane 3: KAGGLE_API_TOKEN_2), never another repository's token and never the old username + key pair.
+# Owner, 24–25 Dec 2026: each lane uses its own Kaggle API token of a verified Kaggle account, set in this repository
+# (lane 2: KAGGLE_API_TOKEN_4, lane 3: KAGGLE_API_TOKEN_5; lane 1 uses KAGGLE_API_TOKEN_3), never another repository's
+# token and never the old username + key pair.
 # A lane runs only when its token is set; a lane without one is skipped.
 # These accounts also serve other projects (such as the film engine), so each lane runs one shorter session a day
 # (about 14 GPU hours a week of the roughly 30 an account gets) and waits when both of the account's GPU slots are busy.
@@ -42,7 +43,7 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
       CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
-      KAGGLE_API_TOKEN: ${{ matrix.lajur == 2 && secrets.KAGGLE_API_TOKEN_1 || matrix.lajur == 3 && secrets.KAGGLE_API_TOKEN_2 || '' }}
+      KAGGLE_API_TOKEN: ${{ matrix.lajur == 2 && secrets.KAGGLE_API_TOKEN_4 || matrix.lajur == 3 && secrets.KAGGLE_API_TOKEN_5 || '' }}
       BATAS_DETIK: ${{ (inputs.menit || '120') }}
     steps:
       - name: Is this lane's account set?
