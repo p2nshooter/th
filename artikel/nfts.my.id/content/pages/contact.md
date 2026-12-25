@@ -4,7 +4,7 @@ description: How to reach the NFTS editorial team by email for topic suggestions
 ---
 We read every message we receive. The quickest way to reach the NFTS editorial team is by email:
 
-**[redaksi@nfts.my.id](mailto:redaksi@nfts.my.id)**
+**[salam@ulyah.com](mailto:salam@ulyah.com)**
 
 We try to reply within a few working days. At busy times a reply may take a little longer, but your message will still be read.
 
@@ -22,3 +22,5 @@ We cannot value artworks, act as a go-between for sales, or give legal advice on
 Please do not send large artwork files or personal data we do not need, such as identity or bank account numbers. A link and a short explanation are enough. We never ask for passwords, verification codes or payments of any kind by email.
 
 For partnerships or other questions not listed here, simply write to us with a clear subject line so that your message is easy to find.
+
+**Publisher:** Yusron Efendi · [salam@ulyah.com](mailto:salam@ulyah.com)

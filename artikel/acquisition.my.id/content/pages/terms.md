@@ -26,4 +26,4 @@ To the extent permitted by law, the CAKAP editorial team is not liable for losse
 
 ## Changes and governing law
 
-These terms may be updated at any time, and the latest version is always available on this page. These terms and conditions are governed by the laws of the Republic of Indonesia. Questions can be sent to [redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id).
+These terms may be updated at any time, and the latest version is always available on this page. These terms and conditions are governed by the laws of the Republic of Indonesia. Questions can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).

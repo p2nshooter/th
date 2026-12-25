@@ -4,7 +4,7 @@ description: How to reach the CAKAP editorial team by email with topic suggestio
 ---
 The CAKAP editorial team can be reached by email:
 
-**[redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id)**
+**[salam@ulyah.com](mailto:salam@ulyah.com)**
 
 We read every message we receive and try to reply within a few working days. At busy times a reply may take a little longer.
 
@@ -24,3 +24,5 @@ CAKAP does not give private tutoring, does not do school or university assignmen
 The CAKAP editorial team never asks for registration fees, training fees, bank account numbers, passwords or verification codes. We do not advertise jobs on behalf of any company. If someone claiming to be from CAKAP asks for payment or personal data, ignore the message.
 
 To help us deal with your message quickly, include the link to the lesson you mean. Please do not send identity documents, certificates or financial details. More about how we handle emails is in our [Privacy Policy](/privacy-policy/).
+
+**Publisher:** Yusron Efendi · [salam@ulyah.com](mailto:salam@ulyah.com)

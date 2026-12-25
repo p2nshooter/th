@@ -7,7 +7,7 @@ This policy explains how REPAY (repay.my.id) processes data when you read our si
 
 ## Data controller
 
-This site is run by the REPAY editorial team. Questions or requests about personal data can be sent to [redaksi@repay.my.id](mailto:redaksi@repay.my.id).
+This site is run by the REPAY editorial team. Questions or requests about personal data can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).
 
 ## Data we process
 

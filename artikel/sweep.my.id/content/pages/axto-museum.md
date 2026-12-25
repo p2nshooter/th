@@ -24,4 +24,4 @@ Besides the museum, our network also runs [xaa.es](https://xaa.es/), one of KINC
 
 ## Back to the house
 
-When you have finished your visit, the guides to tidying and cleaning are waiting for you on the KINCLONG home page. Questions about this promotional page can be sent to [redaksi@sweep.my.id](mailto:redaksi@sweep.my.id).
+When you have finished your visit, the guides to tidying and cleaning are waiting for you on the KINCLONG home page. Questions about this promotional page can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).

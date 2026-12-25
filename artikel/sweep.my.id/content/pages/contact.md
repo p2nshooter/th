@@ -4,7 +4,7 @@ description: How to reach the KINCLONG editorial team with questions, article co
 ---
 We are glad to hear from readers. The quickest way to reach the KINCLONG editorial team is by email:
 
-**[redaksi@sweep.my.id](mailto:redaksi@sweep.my.id)**
+**[salam@ulyah.com](mailto:salam@ulyah.com)**
 
 We read every message we receive and try to reply within a few working days. At busy times a reply may take a little longer, but your message will still be noted.
 
@@ -22,3 +22,5 @@ KINCLONG does not accept paid guest articles, hidden advertising links or reques
 To help us understand your message quickly, include the link to the article you mean, a short description of the problem and, if relevant, the type of material or surface you are dealing with, such as terrazzo flooring, teak wood or bathroom tiles. Photos are not required and should not show faces or personal documents.
 
 Thank you for helping KINCLONG become a better reference for home care.
+
+**Publisher:** Yusron Efendi · [salam@ulyah.com](mailto:salam@ulyah.com)

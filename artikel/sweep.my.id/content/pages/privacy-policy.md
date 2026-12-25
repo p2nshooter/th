@@ -6,7 +6,7 @@ This policy explains how KINCLONG (sweep.my.id) processes data when you visit th
 
 ## Data controller
 
-This site is run by the KINCLONG editorial team. Questions about privacy can be sent to [redaksi@sweep.my.id](mailto:redaksi@sweep.my.id).
+This site is run by the KINCLONG editorial team. Questions about privacy can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).
 
 ## Data we process
 

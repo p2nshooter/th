@@ -6,7 +6,7 @@ This policy explains how NFTS (nfts.my.id) processes data when you read our site
 
 ## Data controller
 
-This site is run by the NFTS editorial team. Questions or requests about personal data can be sent to [redaksi@nfts.my.id](mailto:redaksi@nfts.my.id).
+This site is run by the NFTS editorial team. Questions or requests about personal data can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).
 
 ## Data we process
 
