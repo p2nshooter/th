@@ -6,7 +6,7 @@ This policy explains how REBUY (rebuy.my.id) processes data when you read our si
 
 ## Data controller
 
-This site is run by the REBUY editorial team. Questions or requests about personal data can be sent to [redaksi@rebuy.my.id](mailto:redaksi@rebuy.my.id).
+This site is run by the REBUY editorial team. Questions or requests about personal data can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).
 
 ## Data we process
 

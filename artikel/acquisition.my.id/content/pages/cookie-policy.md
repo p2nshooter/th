@@ -28,4 +28,4 @@ Almost every browser, on computers and phones alike, lets you view, block and de
 
 ## Questions
 
-Questions about cookies on this site can be sent to [redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id). More information about data is in our [Privacy Policy](/privacy-policy/).
+Questions about cookies on this site can be sent to [salam@ulyah.com](mailto:salam@ulyah.com). More information about data is in our [Privacy Policy](/privacy-policy/).

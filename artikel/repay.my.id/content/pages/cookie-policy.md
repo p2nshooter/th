@@ -44,4 +44,4 @@ Cookies on a news or magazine site are different from a signed-in session in a b
 
 ## Questions
 
-If you have any questions about cookies or your data, please also read our [Privacy Policy](/privacy-policy/) or write to us at [redaksi@repay.my.id](mailto:redaksi@repay.my.id).
+If you have any questions about cookies or your data, please also read our [Privacy Policy](/privacy-policy/) or write to us at [salam@ulyah.com](mailto:salam@ulyah.com).

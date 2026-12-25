@@ -5,7 +5,7 @@ order: 2
 ---
 The REPAY editorial team can be reached at a single email address:
 
-**[redaksi@repay.my.id](mailto:redaksi@repay.my.id)**
+**[salam@ulyah.com](mailto:salam@ulyah.com)**
 
 We read every message and try to reply within a few working days. When many messages arrive at once, a reply may take a little longer.
 
@@ -23,3 +23,5 @@ REPAY does not give personal financial consultations, does not lend money, does 
 ## For your safety
 
 Never send your full account number, PIN, password, OTP code, ID card photo or credit card photo to anyone who claims to be from REPAY. The REPAY editorial team never offers loans, never asks for fees and never contacts readers first about money. If anyone uses our name, ignore their message and let us know at the address above.
+
+**Publisher:** Yusron Efendi · [salam@ulyah.com](mailto:salam@ulyah.com)

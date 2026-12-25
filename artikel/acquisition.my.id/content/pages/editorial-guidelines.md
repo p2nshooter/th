@@ -37,4 +37,4 @@ The editors choose topics independently. We accept no payment for recommending a
 
 ## Feedback
 
-Suggestions and criticism of these guidelines can be sent to **[redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id)**.
+Suggestions and criticism of these guidelines can be sent to **[salam@ulyah.com](mailto:salam@ulyah.com)**.

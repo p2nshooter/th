@@ -33,4 +33,4 @@ You will usually find these options in the browser's Settings, under Privacy and
 
 ## Questions
 
-If you have questions about cookies or your data, please also read our [Privacy Policy](/privacy-policy/) or contact us at [redaksi@rebuy.my.id](mailto:redaksi@rebuy.my.id).
+If you have questions about cookies or your data, please also read our [Privacy Policy](/privacy-policy/) or contact us at [salam@ulyah.com](mailto:salam@ulyah.com).

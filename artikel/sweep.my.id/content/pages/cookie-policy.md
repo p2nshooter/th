@@ -26,4 +26,4 @@ Blocking cookies does not stop you from reading articles on KINCLONG. The only t
 
 ## More information
 
-A description of the data we process and of your rights is available in our [Privacy Policy](/privacy-policy/). Questions about cookies can be sent to [redaksi@sweep.my.id](mailto:redaksi@sweep.my.id).
+A description of the data we process and of your rights is available in our [Privacy Policy](/privacy-policy/). Questions about cookies can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).

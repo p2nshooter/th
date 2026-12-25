@@ -28,4 +28,4 @@ When following digital-skills lessons, back up important data before changing se
 
 The [AXTO Museum](/axto-museum/) page introduces a project of this site's operator and is not part of the lessons. Digital assets such as NFTs carry risks, and that page is not an invitation to invest.
 
-Questions about this disclaimer can be sent to [redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id).
+Questions about this disclaimer can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).

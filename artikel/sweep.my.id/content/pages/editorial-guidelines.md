@@ -26,7 +26,7 @@ Every article shows its publication date. When we correct or add important conte
 
 ## Corrections
 
-Mistakes happen. If you find one, send it to [redaksi@sweep.my.id](mailto:redaksi@sweep.my.id). We look into every report, correct the part that is wrong and update the review date of the article.
+Mistakes happen. If you find one, send it to [salam@ulyah.com](mailto:salam@ulyah.com). We look into every report, correct the part that is wrong and update the review date of the article.
 
 ## Independence and advertising
 

@@ -5,7 +5,7 @@ order: 2
 ---
 The REBUY editorial team can be reached by email:
 
-**[redaksi@rebuy.my.id](mailto:redaksi@rebuy.my.id)**
+**[salam@ulyah.com](mailto:salam@ulyah.com)**
 
 We read every message. We usually reply within a few working days, depending on how many messages come in.
 
@@ -23,3 +23,5 @@ REBUY does not sell goods, does not take items on consignment and cannot mediate
 ## For your safety
 
 Please do not send us card numbers, passwords, OTP codes or photos of identity documents. The REBUY editorial team never asks for such details and never offers goods through private messages. If anyone claims to be REBUY and asks you for a payment, ignore them and let us know.
+
+**Publisher:** Yusron Efendi · [salam@ulyah.com](mailto:salam@ulyah.com)

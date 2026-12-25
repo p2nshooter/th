@@ -36,4 +36,4 @@ Some pages contain links to third-party sites, such as government bodies or manu
 
 ## Governing law and changes
 
-These terms are governed by the laws of the Republic of Indonesia. We may update them from time to time; the version in force is the one shown on this page. Questions can be sent to [redaksi@sweep.my.id](mailto:redaksi@sweep.my.id).
+These terms are governed by the laws of the Republic of Indonesia. We may update them from time to time; the version in force is the one shown on this page. Questions can be sent to [salam@ulyah.com](mailto:salam@ulyah.com).

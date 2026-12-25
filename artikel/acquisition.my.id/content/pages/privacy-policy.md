@@ -6,7 +6,7 @@ This Privacy Policy explains how CAKAP (acquisition.my.id) treats data when you 
 
 ## Data controller
 
-CAKAP is run by the CAKAP editorial team. Questions and requests about personal data can be sent to [redaksi@acquisition.my.id](mailto:redaksi@acquisition.my.id) with the subject "Personal Data".
+CAKAP is run by the CAKAP editorial team. Questions and requests about personal data can be sent to [salam@ulyah.com](mailto:salam@ulyah.com) with the subject "Personal Data".
 
 ## Data we process
 
