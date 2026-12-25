@@ -1,0 +1,25 @@
+name: Kaggle CPU probe (unverified accounts)
+
+# Owner, 25 Dec 2026: „Coba yg tidak terverifikasi apakah bisa di pakai CPU nya, biar bisa manfaat semuanya“. Runs one small
+# CPU notebook on each of this repository's earlier Kaggle tokens (accounts without phone verification) and reports what
+# works there without internet. Manual only; nothing is written anywhere.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uji:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        token: [utama, satu, dua]
+    env:
+      KAGGLE_API_TOKEN: ${{ matrix.token == 'utama' && secrets.KAGGLE_API_TOKEN || matrix.token == 'satu' && secrets.KAGGLE_API_TOKEN_1 || matrix.token == 'dua' && secrets.KAGGLE_API_TOKEN_2 || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m pip install -q "kaggle>=2.2"
+      - run: python3 ops/lukis/kaggle/uji_cpu.py ${{ matrix.token }}
