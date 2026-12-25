@@ -54,6 +54,7 @@ def json_dari(t):
     try: return json.loads(m.group(0)) if m else None
     except Exception: return None
 desain = {}
+ALASAN = {}
 B = 16
 sisa = list(JOBS)
 for putar in range(3):
@@ -65,15 +66,22 @@ for putar in range(3):
         teks = [tok.apply_chat_template([{'role': 'system', 'content': SISTEM}, {'role': 'user', 'content': minta(j)}], tokenize=False, add_generation_prompt=True) for j in grup]
         enc = tok(teks, return_tensors='pt', padding=True).to(llm.device)
         with torch.no_grad():
-            o = llm.generate(**enc, max_new_tokens=800, do_sample=True, temperature=0.9, top_p=0.95, pad_token_id=tok.eos_token_id)
+            o = llm.generate(**enc, max_new_tokens=1400, do_sample=True, temperature=0.9, top_p=0.95, pad_token_id=tok.eos_token_id)
         for j, ids in zip(grup, o):
-            d = json_dari(tok.decode(ids[enc['input_ids'].shape[1]:], skip_special_tokens=True))
-            if d and all(d.get(k) for k in ('title_en', 'title_id', 'story_en', 'story_id', 'prompt')) and len(d['story_en'].split()) >= 55 and len(d['story_id'].split()) >= 45 and d['title_en'].lower() not in {x.lower() for x in j['dipakai']}:
+            mentah = tok.decode(ids[enc['input_ids'].shape[1]:], skip_special_tokens=True)
+            d = json_dari(mentah)
+            alasan = ('no-json' if not d else 'missing-field' if not all(d.get(k) for k in ('title_en', 'title_id', 'story_en', 'story_id', 'prompt'))
+                      else 'short-story' if len(str(d['story_en']).split()) < 40 or len(str(d['story_id']).split()) < 32
+                      else 'title-used' if str(d['title_en']).lower() in {x.lower() for x in j['dipakai']} else '')
+            if alasan:
+                ALASAN[alasan] = ALASAN.get(alasan, 0) + 1
+                if ALASAN[alasan] <= 2: log('rejected', alasan, len(ids) - enc['input_ids'].shape[1], 'tokens:', repr(mentah[:240]))
+            if not alasan:
                 desain[(j['domain'], j['n'])] = d
                 for k in JOBS:
                     if k['domain'] == j['domain'] and k['galeri'] == j['galeri']: k['dipakai'].append(d['title_en'])
             else: gagal.append(j)
-        log('designs', len(desain), '/', len(JOBS))
+        log('designs', len(desain), '/', len(JOBS), ALASAN)
     sisa = gagal
 del llm; gc.collect(); torch.cuda.empty_cache()
 
