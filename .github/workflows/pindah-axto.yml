@@ -2,7 +2,10 @@ name: th → axto.io (inventaris dan salinan)
 
 # The th collection moves to axto.io and axto.my.id (owner, 22–23 Dec 2026). `ekspor` copies every painted work (picture,
 # thumbnail, story, traits, place, contract) out of R2 th-karya into one archive attached to the release koleksi-th of this
-# repository, where the axto.io build picks it up. `inventaris` counts works and NFTs bought. Nothing is deleted here.
+# repository, where the axto.io build picks it up. `inventaris` counts works and NFTs bought.
+# Owner, 24 Dec 2026 („Hapus aja data2 yg sudah di migrasi kan“): each work lives in one place. After a successful upload
+# the exported works are removed from R2 (ops/pindah/hapus.mjs), so R2 holds only works painted since; the next archive is
+# the previous one plus those. The engine's bookkeeping (katalog/, judul/, antrean/) stays in R2.
 on:
   # the painting engine keeps feeding the Pavilion at axto.io (owner, 23 Dec 2026): after every painting run the archive is
   # refreshed, and the axto.io build (every 6 hours) shows the new works
@@ -21,6 +24,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: th-pindah-axto
+  cancel-in-progress: false
+
 jobs:
   ekspor:
     if: github.event_name == 'workflow_run' || inputs.hapus != 'hapus'
@@ -38,23 +45,36 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Salin karya dari R2
-        run: node ops/pindah/ekspor.mjs
+      - name: Uji
+        run: node --test ops/pindah/hapus.test.mjs
+      - name: Arsip sebelumnya
+        run: |
+          mkdir -p lama
+          if gh release download koleksi-th -p koleksi-th.tar.gz -O lama.tar.gz 2>/dev/null; then tar -xzf lama.tar.gz -C lama; fi
+          echo "karya di arsip sebelumnya: $( [ -f lama/koleksi.json ] && jq '[.situs[].karya[]] | length' lama/koleksi.json || echo 0)"
+      - name: Gabungkan arsip sebelumnya dengan karya baru di R2
+        run: LAMA=lama node ops/pindah/ekspor.mjs
       - name: Arsip
         run: |
           tar -czf koleksi-th.tar.gz -C koleksi-th .
           ls -la koleksi-th.tar.gz
           sha256sum koleksi-th.tar.gz
       - name: Lampirkan ke rilis koleksi-th
+        id: unggah
         run: |
           # never replace the archive with a smaller one (works are only ever added)
           baru=$(jq '[.situs[].karya[]] | length' koleksi-th/koleksi.json)
-          lama=0
-          if gh release download koleksi-th -p koleksi-th.tar.gz -O lama.tar.gz 2>/dev/null; then mkdir lama && tar -xzf lama.tar.gz -C lama koleksi.json && lama=$(jq '[.situs[].karya[]] | length' lama/koleksi.json); fi
+          lama=$( [ -f lama/koleksi.json ] && jq '[.situs[].karya[]] | length' lama/koleksi.json || echo 0)
           echo "karya: lama $lama, baru $baru"
           if [ "$baru" -lt "$lama" ]; then echo "::warning::arsip baru lebih sedikit dari yang lama: tidak diganti"; exit 0; fi
           gh release view koleksi-th > /dev/null 2>&1 || gh release create koleksi-th --title "Koleksi th untuk axto.io" --notes "Arsip karya th (gambar, cerita, sifat, tempat, kontrak) yang dipajang di axto.io." --latest=false
           gh release upload koleksi-th koleksi-th.tar.gz --clobber
+          # read the uploaded archive back before anything leaves R2
+          rm -rf cek && mkdir cek && gh release download koleksi-th -p koleksi-th.tar.gz -O cek.tar.gz && tar -xzf cek.tar.gz -C cek
+          if [ "$(jq '[.situs[].karya[]] | length' cek/koleksi.json)" = "$baru" ]; then echo "terunggah=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Karya yang sudah diarsip keluar dari R2
+        if: steps.unggah.outputs.terunggah == '1'
+        run: ARSIP=cek node ops/pindah/hapus.mjs
   inventaris:
     if: github.event_name == 'workflow_dispatch' && inputs.inventaris == 'ya'
     runs-on: ubuntu-latest
@@ -70,7 +90,7 @@ jobs:
           node-version: 22
       - run: node ops/pindah/inventaris.mjs
   hapus:
-    # owner, 23 Dec 2026: delete th's NFT data once the works live at axto.io; only on a manual run that types "hapus"
+    # manual run that types "hapus": removes from R2 every work the current archive holds (as after each export)
     if: github.event_name == 'workflow_dispatch' && inputs.hapus == 'hapus'
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -88,5 +108,5 @@ jobs:
         run: |
           gh release download koleksi-th -p koleksi-th.tar.gz
           mkdir arsip && tar -xzf koleksi-th.tar.gz -C arsip
-      - name: Hapus data NFT dari R2
+      - name: Karya yang sudah diarsip keluar dari R2
         run: ARSIP=arsip node ops/pindah/hapus.mjs
