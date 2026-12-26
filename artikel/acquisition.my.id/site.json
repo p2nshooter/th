@@ -1,0 +1,102 @@
+{
+  "domain": "acquisition.my.id",
+  "since": "2026-12-23",
+  "name": "CAKAP",
+  "expansion": "A Place to Learn New Skills",
+  "tagline": "Practical guides to learning anything more wisely, from small habits to brand-new skills",
+  "description": "CAKAP is an online magazine about learning new skills: effective study techniques, foreign languages, digital skills, careers, reading and writing, and habits and focus.",
+  "lang": "en",
+  "locale": "en-GB",
+  "ogLocale": "en_GB",
+  "trackId": "acquisition-my-id",
+  "worker": "acquisition-my-id",
+  "themeColor": "#22262e",
+  "email": "salam@ulyah.com",
+  "draft": true,
+  "author": "CAKAP editorial team",
+  "fonts": "https://fonts.googleapis.com/css2?family=Epilogue:wght@500;700;800&family=Bitter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap",
+  "paths": {
+    "article": "/lessons/",
+    "category": "/paths/"
+  },
+  "categories": [
+    {
+      "slug": "study-techniques",
+      "name": "Effective Study Techniques",
+      "icon": "lampu",
+      "description": "Research-backed ways to learn: retrieval practice, spaced repetition, useful notes, learning from mistakes and realistic study schedules for students and working people."
+    },
+    {
+      "slug": "foreign-languages",
+      "name": "Foreign Languages",
+      "icon": "bicara",
+      "description": "Teaching yourself English, Arabic, Japanese, Mandarin or another language: building vocabulary, practising pronunciation, speaking with confidence, choosing materials and preparing for language tests."
+    },
+    {
+      "slug": "digital-skills",
+      "name": "Digital Skills",
+      "icon": "laptop",
+      "description": "Computer skills that schools and workplaces look for: fast typing, documents and spreadsheets, programming basics, account security and tidy use of team collaboration apps."
+    },
+    {
+      "slug": "careers",
+      "name": "Careers & Work",
+      "icon": "tas",
+      "description": "Getting ready for work: writing a CV and cover letter, handling interviews, building a portfolio, learning on the job, changing fields and planning long-term development."
+    },
+    {
+      "slug": "reading-writing",
+      "name": "Reading & Writing",
+      "icon": "buku",
+      "description": "Building a reading habit, understanding difficult texts, summarising, writing clear essays and reports, editing your own writing and using correct Indonesian spelling."
+    },
+    {
+      "slug": "habits-focus",
+      "name": "Habits & Focus",
+      "icon": "target",
+      "description": "Staying focused despite phone distractions, building small habits that last, managing time and energy, getting enough sleep and rest, and keeping motivated when progress feels slow."
+    }
+  ],
+  "promo": {
+    "slug": "axto-museum",
+    "label": "✦ AXTO Museum"
+  },
+  "menu": [
+    {
+      "label": "About Us",
+      "href": "/about/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact/"
+    }
+  ],
+  "legal": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy-policy/"
+    },
+    {
+      "label": "Cookie Policy",
+      "href": "/cookie-policy/"
+    },
+    {
+      "label": "Terms and Conditions",
+      "href": "/terms/"
+    },
+    {
+      "label": "Disclaimer",
+      "href": "/disclaimer/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    }
+  ],
+  "photoStyle": "nft",
+  "photoMotion": "drift"
+}

@@ -1,0 +1,102 @@
+{
+  "domain": "nfts.my.id",
+  "since": "2026-12-23",
+  "name": "NFTS",
+  "expansion": "Reasoning, Focus, Technique, Art",
+  "tagline": "Guides to making digital and traditional art, from the first sketch to a well-kept finished piece",
+  "description": "NFTS is an online magazine about art and creativity: digital illustration, phone photography, graphic design, drawing, creators' copyright, and how to look after artworks so they last.",
+  "lang": "en",
+  "locale": "en-GB",
+  "ogLocale": "en_GB",
+  "trackId": "nfts-my-id",
+  "worker": "nfts-my-id",
+  "themeColor": "#1d1b3a",
+  "email": "salam@ulyah.com",
+  "draft": true,
+  "author": "NFTS editorial team",
+  "fonts": "https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Golos+Text:wght@400;500;600;700&display=swap",
+  "paths": {
+    "article": "/guides/",
+    "category": "/sections/"
+  },
+  "categories": [
+    {
+      "slug": "digital-illustration",
+      "name": "Digital Illustration",
+      "icon": "pena",
+      "description": "Drawing on a tablet or phone: choosing an app, setting up brushes and layers, colouring, composition, and preparing illustration files for print or sharing."
+    },
+    {
+      "slug": "phone-photography",
+      "name": "Phone Photography",
+      "icon": "lensa",
+      "description": "Taking pictures with a phone camera on purpose: reading light, composing, shooting indoors and at night, then editing without overdoing it."
+    },
+    {
+      "slug": "graphic-design",
+      "name": "Graphic Design",
+      "icon": "grid",
+      "description": "Design basics for beginners and small businesses: typography, colour, layout, posters, simple logos, social media graphics and print-ready files."
+    },
+    {
+      "slug": "drawing-and-sketching",
+      "name": "Drawing & Sketching",
+      "icon": "pensil",
+      "description": "Practice with pencil, ink and watercolour: proportion, perspective, gesture, shading, a daily sketching habit, and choosing paper and tools on a budget."
+    },
+    {
+      "slug": "creators-copyright",
+      "name": "Creators' Copyright",
+      "icon": "perisai",
+      "description": "Protecting your own work and respecting others': the basics of Indonesian copyright law, licences, registration with DJKI, watermarks, credit, and what to do if work is stolen."
+    },
+    {
+      "slug": "caring-for-artworks",
+      "name": "Caring for Artworks",
+      "icon": "bingkai",
+      "description": "Keeping paintings, drawings, prints and digital files in good shape: framing, storage, avoiding damp and sunlight, archiving files and making tidy backups."
+    }
+  ],
+  "promo": {
+    "slug": "axto-museum",
+    "label": "✦ AXTO Museum"
+  },
+  "menu": [
+    {
+      "label": "About Us",
+      "href": "/about/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact/"
+    }
+  ],
+  "legal": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy-policy/"
+    },
+    {
+      "label": "Cookie Policy",
+      "href": "/cookie-policy/"
+    },
+    {
+      "label": "Terms and Conditions",
+      "href": "/terms/"
+    },
+    {
+      "label": "Disclaimer",
+      "href": "/disclaimer/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    }
+  ],
+  "photoStyle": "nft",
+  "photoMotion": "glow"
+}

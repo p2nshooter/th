@@ -4,3 +4,8 @@ contracts/out/
 dist-cabang/
 log-domain/
 node_modules/
+# Situs artikel (artikel/<domain>): mesin dan pembangunnya diambil dari p2nshooter/ulyah.com saat workflow berjalan
+artikel/_engine/
+/adsense-stack.json
+artikel/*/dist/
+artikel/*/public/img/

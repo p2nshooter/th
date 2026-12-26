@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <pattern id="r" width="1200" height="42" patternUnits="userSpaceOnUse"><path d="M0 41.5h1200" stroke="#12355b" stroke-opacity=".07" stroke-width="1"/></pattern>
+  </defs>
+  <rect width="1200" height="630" fill="#f7f4ec"/>
+  <rect width="1200" height="630" fill="url(#r)"/>
+  <path d="M96 0v630" stroke="#e4572e" stroke-width="3" opacity=".6"/>
+  <rect x="0" y="590" width="1200" height="40" fill="#12355b"/>
+  <rect x="0" y="586" width="1200" height="4" fill="#f2b134"/>
+  <g transform="translate(140 118)">
+    <rect width="96" height="96" rx="22" fill="#12355b"/>
+    <path d="M24 0v96" stroke="#e4572e" stroke-width="4"/>
+    <path d="M38 48l13 13 26-29" fill="none" stroke="#f2b134" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="262" y="196" font-family="Hepta Slab, Rockwell, Georgia, serif" font-size="96" font-weight="800" fill="#12355b" letter-spacing="8">REPAY</text>
+  <text x="140" y="290" font-family="Hepta Slab, Rockwell, Georgia, serif" font-size="38" font-weight="700" fill="#12355b">Rencana Pelunasan &amp; Anggaran Keluarga</text>
+  <text x="140" y="356" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="30" fill="#536375">Atur anggaran · lunasi utang · siapkan dana darurat</text>
+  <text x="140" y="400" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="30" fill="#536375">kenali pinjol ilegal · ajari anak soal uang</text>
+  <text x="140" y="520" font-family="Be Vietnam Pro, Arial, sans-serif" font-size="28" font-weight="700" fill="#1f8a70">repay.my.id</text>
+  <g transform="translate(870 262) scale(.88)">
+    <path d="M0 320h300" stroke="#12355b" stroke-width="4"/>
+    <rect x="10" y="80" width="34" height="240" rx="5" fill="#c2410c" opacity=".7"/>
+    <rect x="60" y="120" width="34" height="200" rx="5" fill="#c2410c" opacity=".75"/>
+    <rect x="110" y="160" width="34" height="160" rx="5" fill="#c2410c" opacity=".8"/>
+    <rect x="160" y="200" width="34" height="120" rx="5" fill="#1f8a70" opacity=".8"/>
+    <rect x="210" y="240" width="34" height="80" rx="5" fill="#1f8a70" opacity=".85"/>
+    <rect x="260" y="280" width="34" height="40" rx="5" fill="#1f8a70" opacity=".9"/>
+    <path d="M27 60L77 100L127 140L177 180L227 220L277 260" fill="none" stroke="#12355b" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="277" cy="260" r="10" fill="#f2b134" stroke="#12355b" stroke-width="3"/>
+  </g>
+</svg>

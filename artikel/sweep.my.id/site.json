@@ -1,0 +1,102 @@
+{
+  "domain": "sweep.my.id",
+  "since": "2026-12-23",
+  "name": "KINCLONG",
+  "expansion": "A clean, orderly, comfortable home",
+  "tagline": "Practical guides to keeping a home clean, tidy and healthy to live in",
+  "description": "KINCLONG shares practical home-care guides: cleaning methods, decluttering, kitchen and bathroom, furniture, the garden, and cleaning products used safely.",
+  "lang": "en",
+  "locale": "en-GB",
+  "ogLocale": "en_GB",
+  "trackId": "sweep-my-id",
+  "worker": "sweep-my-id",
+  "themeColor": "#0f6b5c",
+  "email": "salam@ulyah.com",
+  "draft": true,
+  "author": "KINCLONG editorial team",
+  "fonts": "https://fonts.googleapis.com/css2?family=Lexend:wght@500;600;700&family=Commissioner:ital,wght@0,400;0,600;0,700;1,400&display=swap",
+  "paths": {
+    "article": "/tips/",
+    "category": "/areas/"
+  },
+  "categories": [
+    {
+      "slug": "cleaning-methods",
+      "name": "Cleaning Methods",
+      "icon": "spons",
+      "description": "Working from top to bottom, choosing the right cloth and brush, lifting stubborn stains, and cleaning routines from daily to monthly."
+    },
+    {
+      "slug": "tidying-decluttering",
+      "name": "Tidying & Decluttering",
+      "icon": "kotak",
+      "description": "Sorting belongings without guilt, organising wardrobes and shelves, storing papers, and small habits that keep a home tidy every day."
+    },
+    {
+      "slug": "kitchen-bathroom",
+      "name": "Kitchen & Bathroom",
+      "icon": "keran",
+      "description": "Greasy hobs, chopping boards, fridges, blocked drains, limescale, tile grout and mould: cleaning the two busiest rooms safely."
+    },
+    {
+      "slug": "furniture-floors",
+      "name": "Furniture & Floors",
+      "icon": "kursi",
+      "description": "Caring for wood, rattan, fabric sofas, mattresses, rugs, and ceramic, marble, terrazzo and vinyl floors so they last and stay hygienic."
+    },
+    {
+      "slug": "garden-pests",
+      "name": "Garden & Pest Control",
+      "icon": "daun",
+      "description": "A cared-for yard and potted plants, gutters and drains, and preventing mosquitoes, cockroaches, ants, rats and termites without dangerous methods."
+    },
+    {
+      "slug": "safe-cleaning-products",
+      "name": "Safe Cleaning Products",
+      "icon": "botol",
+      "description": "Reading product labels, vinegar, baking soda and soap, mixtures that must never be combined, ventilation, and storing cleaners away from children."
+    }
+  ],
+  "promo": {
+    "slug": "axto-museum",
+    "label": "✦ AXTO Museum"
+  },
+  "menu": [
+    {
+      "label": "About Us",
+      "href": "/about/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact/"
+    }
+  ],
+  "legal": [
+    {
+      "label": "Privacy Policy",
+      "href": "/privacy-policy/"
+    },
+    {
+      "label": "Cookie Policy",
+      "href": "/cookie-policy/"
+    },
+    {
+      "label": "Terms and Conditions",
+      "href": "/terms/"
+    },
+    {
+      "label": "Disclaimer",
+      "href": "/disclaimer/"
+    },
+    {
+      "label": "Editorial Guidelines",
+      "href": "/editorial-guidelines/"
+    }
+  ],
+  "photoStyle": "nft",
+  "photoMotion": "glow"
+}

@@ -1,0 +1,218 @@
+name: Situs artikel th (mesin artikel + deploy, jatah gratis akun th)
+
+# Pemilik, 24 Des 2026: „repo th sudah sy isi domain nfts.my.id rebuy.my.id repay.my.id sweep.my.id acquisition.my.id.
+# Tolong bikinin engine artikel berkualitas dan bermanfaat, setiap artikel bikin fotonya2 bikin seperti foto NFT jgn foto
+# anak2, dan foto2 nya kasih animasi sesuai tema artikel. Pastikan status, biar ga down, gunakan worker ai gratis miliknya
+# sendiri“.
+# - Situs ada di artikel/<domain>/. Mesin artikel dan pembangun situsnya sama dengan milik p2nshooter/ulyah.com
+#   (sites/_engine, repo publik) dan diambil saat workflow berjalan, jadi tidak ada salinan yang bisa basi.
+# - Hanya akun Cloudflare milik repo ini, hanya jatah GRATIS Workers AI (berhenti di 9.000 dari 10.000 neuron/hari,
+#   pemakaian NYATA dari GraphQL). Teks juga lewat GitHub Models gratis milik job ini bila tersedia.
+# - Foto artikel bergaya karya NFT (site.json "photoStyle": "nft", tanpa orang/anak) dan beranimasi ("photoMotion").
+# - Foto disimpan di R2 th-karya (situs/<domain>/…), tidak di git. Tanpa D1.
+# - Pemantau: setiap jam situs dicek; yang tidak menjawab 200 dideploy ulang.
+on:
+  schedule:
+    - cron: '11 * * * *' # mesin: tiap jam (bekerja selama jatah gratis ada, berhenti sendiri bila habis)
+    - cron: '47 * * * *' # pemantau status
+  workflow_dispatch:
+    inputs:
+      tugas:
+        description: "mesin, deploy, atau pantau"
+        default: mesin
+      sites:
+        description: "deploy: situs (koma), kosong = semua"
+        default: ""
+  push:
+    branches: [main]
+    paths: ['artikel/**', '.github/workflows/artikel.yml']
+
+permissions:
+  contents: read
+
+env:
+  ENGINE_REF: main
+
+jobs:
+  mesin:
+    if: (github.event_name == 'schedule' && github.event.schedule == '11 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.tugas == 'mesin' && inputs.sites == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    concurrency:
+      group: artikel-mesin
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write
+      models: read
+    env:
+      AI_BARU_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      AI_BARU_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      AI_BARU_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      R2_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      R2_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      R2_BUCKET_SITUS: th-karya
+      DEPLOY_WORKFLOW: artikel.yml
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_TOKEN: ${{ github.token }}
+      TARGET_ARTIKEL: '500'
+      MENIT: '330'
+      KIRIM_TIAP: '4'
+      SHARP_DIR: /tmp/sharp
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 50
+      - name: Mesin dan pembangun situs dari ulyah.com
+        uses: actions/checkout@v4
+        with:
+          repository: p2nshooter/ulyah.com
+          ref: ${{ env.ENGINE_REF }}
+          path: .ulyah
+          sparse-checkout: |
+            sites/_engine
+            adsense-stack.json
+          sparse-checkout-cone-mode: false
+      - run: cp -r .ulyah/sites/_engine artikel/_engine && cp .ulyah/adsense-stack.json adsense-stack.json && rm -rf .ulyah
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p /tmp/sharp && cd /tmp/sharp && npm init -y >/dev/null && npm i sharp@0.35.5 --no-audit --no-fund --silent
+      - name: Artikel harian, audit manfaat, foto — selama jatah gratis akun th ada
+        run: node artikel/_engine/mesin-artikel.mjs
+
+  list:
+    # mesin memicu workflow ini dengan -f sites=<domain> saja (tanpa tugas): itu juga berarti deploy
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.tugas == 'deploy' || inputs.sites != ''))
+    runs-on: ubuntu-latest
+    outputs:
+      sites: ${{ steps.find.outputs.sites }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: find
+        run: |
+          only=",${{ inputs.sites }},"
+          sites=$(for f in $(find artikel -mindepth 2 -maxdepth 2 -name site.json | sort); do
+            d=$(dirname "$f"); d=${d#artikel/}
+            if [ "$only" != ",," ] && [[ "$only" != *",$d,"* ]]; then continue; fi
+            echo "$d"
+          done | jq -R . | jq -sc .)
+          echo "sites=$sites" >> "$GITHUB_OUTPUT"; echo "Sites: $sites"
+
+  pantau:
+    if: (github.event_name == 'schedule' && github.event.schedule == '47 * * * *') || (github.event_name == 'workflow_dispatch' && inputs.tugas == 'pantau')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cek setiap situs, deploy ulang yang tidak menjawab
+        run: |
+          down=""
+          for f in $(find artikel -mindepth 2 -maxdepth 2 -name site.json | sort); do
+            d=$(dirname "$f"); d=${d#artikel/}
+            code=000
+            for i in 1 2 3; do code=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "https://$d/" || true); [ "$code" = 200 ] && break; sleep 10; done
+            echo "https://$d/ → $code"
+            [ "$code" = 200 ] || down="$down,$d"
+          done
+          down=${down#,}
+          if [ -n "$down" ]; then
+            echo "::warning::tidak menjawab: $down — deploy ulang"
+            gh workflow run artikel.yml --ref main -f tugas=deploy -f sites="$down"
+          fi
+
+  site:
+    needs: list
+    if: needs.list.outputs.sites != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        domain: ${{ fromJson(needs.list.outputs.sites) }}
+    name: ${{ matrix.domain }}
+    concurrency:
+      group: artikel-deploy-${{ matrix.domain }}
+      cancel-in-progress: false
+    env:
+      CLOUDFLARE_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+      CLOUDFLARE_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      DOMAIN: ${{ matrix.domain }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/checkout@v4
+        with:
+          repository: p2nshooter/ulyah.com
+          ref: ${{ env.ENGINE_REF }}
+          path: .ulyah
+          sparse-checkout: |
+            sites/_engine
+            adsense-stack.json
+          sparse-checkout-cone-mode: false
+      - run: cp -r .ulyah/sites/_engine artikel/_engine && cp .ulyah/adsense-stack.json adsense-stack.json && rm -rf .ulyah
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Foto artikel dari R2 th-karya
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_API_KEY: ${{ secrets.CLOUDFLARE_API_KEY }}
+          R2_EMAIL: ${{ secrets.CLOUDFLARE_EMAIL }}
+          R2_BUCKET_SITUS: th-karya
+        run: node artikel/_engine/r2-gambar.mjs ambil "$DOMAIN" || echo "::warning::foto $DOMAIN tidak terunduh — artikel tampil dengan gambar animasi saja"
+      - name: Build + pemeriksaan kualitas
+        run: node artikel/_engine/check.mjs "$DOMAIN"
+      - name: Deploy (aset statis, gratis)
+        id: deploy
+        run: |
+          set -o pipefail
+          worker=$(node -p "JSON.parse(require('fs').readFileSync('artikel/$DOMAIN/site.json','utf8')).worker")
+          echo "worker=$worker" >> "$GITHUB_OUTPUT"
+          for attempt in 1 2 3; do
+            if npx -y wrangler@4 deploy --config "artikel/$DOMAIN/wrangler.jsonc" > /tmp/deploy.log 2>&1; then
+              sed -E 's/[a-z0-9-]+\.workers\.dev/***.workers.dev/g' /tmp/deploy.log; exit 0
+            fi
+            sed -E 's/[a-z0-9-]+\.workers\.dev/***.workers.dev/g' /tmp/deploy.log
+            sleep $((attempt * 20))
+          done
+          exit 1
+      - name: Pasang domain (zona di akun th)
+        env:
+          WORKER: ${{ steps.deploy.outputs.worker }}
+        run: |
+          set -uo pipefail
+          api() { curl -s -H "X-Auth-Email: ${CLOUDFLARE_EMAIL}" -H "X-Auth-Key: ${CLOUDFLARE_API_KEY}" -H "Content-Type: application/json" "$@"; }
+          zone_json=$(api "https://api.cloudflare.com/client/v4/zones?name=$DOMAIN&account.id=$CLOUDFLARE_ACCOUNT_ID")
+          zone=$(jq -r '.result[0].id // empty' <<<"$zone_json"); status=$(jq -r '.result[0].status // empty' <<<"$zone_json")
+          if [ -z "$zone" ]; then echo "::warning title=$DOMAIN belum ada di akun Cloudflare th::Tambahkan zonanya; deploy berikutnya memasang domain sendiri."; exit 0; fi
+          if [ "$status" != "active" ]; then echo "::warning title=zona $DOMAIN berstatus '$status'::Selesaikan pemindahan nameserver; deploy berikutnya memasang domain."; exit 0; fi
+          failed=0
+          for host in "$DOMAIN" "www.$DOMAIN"; do
+            for id in $(api "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains?hostname=$host" | jq -r --arg w "$WORKER" '.result[]? | select(.service != $w) | .id'); do
+              api -X DELETE "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains/$id" >/dev/null && echo "Lepas domain lama $host"
+            done
+            for type in A AAAA CNAME; do
+              for id in $(api "https://api.cloudflare.com/client/v4/zones/$zone/dns_records?type=$type&name=$host" | jq -r '.result[]?.id'); do
+                api -X DELETE "https://api.cloudflare.com/client/v4/zones/$zone/dns_records/$id" >/dev/null
+              done
+            done
+            resp=$(api -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/domains" \
+              -d "{\"hostname\":\"$host\",\"zone_id\":\"$zone\",\"service\":\"$WORKER\",\"environment\":\"production\",\"override_existing_origin\":true,\"override_existing_dns_record\":true}")
+            if [ "$(jq -r '.success' <<<"$resp")" = "true" ]; then echo "Attached $host → $WORKER"; else echo "$resp" | jq -c '.errors'; echo "::error::Tidak bisa memasang $host"; failed=1; fi
+          done
+          exit $failed
+      - name: Cek domain sungguhan
+        run: |
+          code=000
+          for i in $(seq 1 10); do code=$(curl -s -o /dev/null -w '%{http_code}' "https://$DOMAIN/" || true); [ "$code" = 200 ] && break; sleep 15; done
+          echo "https://$DOMAIN/ → $code"
+          [ "$code" = 200 ] && echo "### https://$DOMAIN tayang" >> "$GITHUB_STEP_SUMMARY" || echo "::warning title=$DOMAIN belum menjawab::$code — sertifikat/DNS mungkin masih menyebar; pemantau mencoba lagi."
