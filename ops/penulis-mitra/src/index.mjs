@@ -15,7 +15,7 @@
  */
 const ISSUER = 'https://token.actions.githubusercontent.com';
 export const AUDIENCE = 'penulis-mitra';
-export const CALLERS = ['p2nshooter/ulyah.com', 'p2nshooter/th'];
+export const CALLERS = ['p2nshooter/ulyah.com', 'p2nshooter/th', 'p2nshooter/axtodev'];
 export const BATAS = 9000;
 /** Models this Worker runs; neurons per 1M tokens [in, out] from Workers AI pricing, rounded up. Images are counted per call. */
 export const MODELS = {
@@ -24,8 +24,19 @@ export const MODELS = {
   '@cf/meta/llama-3.3-70b-instruct-fp8-fast': [29_300, 225_300],
   '@cf/meta/llama-3.1-8b-instruct-fast': [4_500, 38_400],
   '@cf/black-forest-labs/flux-1-schnell': 'image',
+  '@cf/black-forest-labs/flux-2-klein-4b': 'image2',
 };
 const NEURON_IMAGE = 230;
+/** FLUX.2 klein 4B: 104.2 neurons per megapixel, fixed at four steps. Its input is multipart form data. */
+const SISI = (x, bawaan) => Math.min(1536, Math.max(256, Math.round(Number(x || bawaan) / 16) * 16));
+const neuronGambar = (model, input = {}) => (MODELS[model] === 'image2' ? Math.ceil((SISI(input.width, 1344) * SISI(input.height, 768)) / 1e6 * 104.2) + 2 : NEURON_IMAGE);
+const gambar = (model) => MODELS[model] === 'image' || MODELS[model] === 'image2';
+function formulir(input) {
+  const f = new FormData();
+  f.append('prompt', String(input.prompt ?? '').slice(0, 2000)); f.append('width', String(SISI(input.width, 1344))); f.append('height', String(SISI(input.height, 768)));
+  const r = new Response(f);
+  return { multipart: { body: r.body, contentType: r.headers.get('content-type') } };
+}
 // Observed on the ulyah.com account (22 Dec 2026): real neurons ran about 2.3× the token estimate. The ledger counts 2.5×.
 const SAFETY = 2.5;
 
@@ -59,9 +70,9 @@ export async function verifyOidc(token, fetchImpl = fetch, now = Date.now()) {
 }
 
 /** Estimated neurons of one call, before (max) or after (actual usage) it ran. */
-export function estimate(model, { masuk = 0, keluar = 0 } = {}) {
+export function estimate(model, { masuk = 0, keluar = 0, ...input } = {}) {
   const t = MODELS[model];
-  if (t === 'image') return NEURON_IMAGE;
+  if (gambar(model)) return neuronGambar(model, input);
   return ((masuk * t[0] + keluar * t[1]) / 1e6) * SAFETY;
 }
 
@@ -97,9 +108,9 @@ export async function allocation(env, now = Date.now()) {
 
 async function run(env, model, input) {
   const before = await allocation(env);
-  const limit = MODELS[model] === 'image' ? NEURON_IMAGE : estimate(model, { masuk: Math.ceil(JSON.stringify(input.messages ?? '').length / 3.2), keluar: Number(input.max_tokens || 1024) });
+  const limit = gambar(model) ? neuronGambar(model, input) : estimate(model, { masuk: Math.ceil(JSON.stringify(input.messages ?? '').length / 3.2), keluar: Number(input.max_tokens || 1024) });
   if (before.terpakai + limit > BATAS) return json({ success: false, errors: [{ code: 4006, message: 'partner: daily free allocation reached (stops at 9,000 neurons)' }], jatah: before }, 429);
-  const body = MODELS[model] === 'image'
+  const body = MODELS[model] === 'image2' ? formulir(input) : MODELS[model] === 'image'
     ? { prompt: String(input.prompt ?? '').slice(0, 2000), steps: Math.min(8, Math.max(1, Number(input.steps || 4))) }
     : { messages: input.messages, max_tokens: Math.min(4096, Number(input.max_tokens || 1024)), temperature: Number(input.temperature ?? 0.6), ...(input.chat_template_kwargs ? { chat_template_kwargs: input.chat_template_kwargs } : {}) };
   let result;
@@ -112,7 +123,7 @@ async function run(env, model, input) {
     return json({ success: false, errors: [{ code, message: m.slice(0, 200) }] }, code === 4006 ? 429 : 502);
   }
   const u = result?.usage ?? {};
-  const spent = MODELS[model] === 'image' ? NEURON_IMAGE : estimate(model, { masuk: Number(u.prompt_tokens ?? 0) || Math.ceil(JSON.stringify(body.messages).length / 3.2), keluar: Number(u.completion_tokens ?? 0) || Math.ceil(String(result?.response ?? '').length / 3.2) });
+  const spent = gambar(model) ? limit : estimate(model, { masuk: Number(u.prompt_tokens ?? 0) || Math.ceil(JSON.stringify(body.messages).length / 3.2), keluar: Number(u.completion_tokens ?? 0) || Math.ceil(String(result?.response ?? '').length / 3.2) });
   await addLedger(env, today(), spent);
   return json({ success: true, result, errors: [] });
 }
